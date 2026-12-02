@@ -38,6 +38,7 @@ import type {
   PanelProps,
   ProcessingStageContribution,
   RegisteredMaskComponentKind,
+  SettingsContribution,
   SafelightAPI,
   SliderProps,
   StageDeriveContext,
@@ -163,7 +164,10 @@ export type FakeOverlay = Pick<DevelopOverlayState, "rect" | "region" | "imageAs
 type Develop = SafelightAPI["develop"];
 
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
-type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet"> & {
+type FakeMembers = Pick<
+  SafelightAPI,
+  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet" | "registerSettings" | "settings"
+> & {
   components: Pick<SafelightAPI["components"], "Panel" | "Slider" | "MaskScope" | "ContextMenu" | "PickerIcon">;
   stores: { useDevelopStore: AppStore<FakeDevelopState> };
   develop: Pick<
@@ -201,6 +205,9 @@ export interface Rig {
   panels: PanelContribution[];
   stages: ProcessingStageContribution[];
   stylesheets: StylesheetContribution[];
+  settingsSections: SettingsContribution[];
+  /** A setting changes, as Preferences would change it. */
+  setSetting(key: string, value: unknown): void;
   /** Each mask core was asked to tint, in order. */
   coverage: (string | null)[];
   /** Each point the colour probe was asked for. */
@@ -238,8 +245,18 @@ export interface Rig {
   setSettled(on: boolean): void;
 }
 
-function List({ children, ariaLabel }: ListProps) {
-  return React.createElement("ol", { "data-kit": "list", "aria-label": ariaLabel }, children);
+function List({ children, ariaLabel, onBackgroundClick }: ListProps) {
+  return React.createElement(
+    "ol",
+    {
+      "data-kit": "list",
+      "aria-label": ariaLabel,
+      onClick: (e: React.MouseEvent<HTMLOListElement>) => {
+        if (e.target === e.currentTarget) onBackgroundClick?.();
+      },
+    },
+    children,
+  );
 }
 
 function RenameField({ initial, onDone }: { initial: string; onDone: (name: string | null) => void }) {
@@ -279,6 +296,8 @@ function ListRow({
   removeLabel,
   onDoubleClick,
   onKeyDown,
+  onMouseEnter,
+  onMouseLeave,
   ...rest
 }: ListRowProps) {
   const [renaming, setRenamingState] = React.useState(false);
@@ -296,7 +315,7 @@ function ListRow({
   };
   return React.createElement(
     "li",
-    { "data-kit": "list-row", "data-dimmed": dimmed ? "" : undefined },
+    { "data-kit": "list-row", "data-dimmed": dimmed ? "" : undefined, onMouseEnter, onMouseLeave },
     onToggleVisible &&
       React.createElement("button", { type: "button", "aria-label": eye, title: eye, onClick: onToggleVisible }, visible ? "◉" : "○"),
     renaming
@@ -354,6 +373,13 @@ export function fakeApi({
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
+  const settingsSections: SettingsContribution[] = [];
+  const settingValues = new Map<string, unknown>();
+  const settingListeners = new Set<(key: string, value: unknown) => void>();
+  const setSetting = (key: string, value: unknown) => {
+    settingValues.set(key, value);
+    for (const cb of settingListeners) cb(key, value);
+  };
   const coverage: (string | null)[] = [];
   const probes: { u: number; v: number }[] = [];
   const canvas = create<{ held: { owner: "self" | "other"; tool: CanvasTool } | null }>(() => ({ held: null }));
@@ -549,6 +575,15 @@ export function fakeApi({
     registerPanel: (c) => void panels.push(c),
     registerProcessingStage: (c) => void stages.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
+    registerSettings: (c) => void settingsSections.push(c),
+    settings: {
+      get: <T,>(key: string, fallback: T) => (settingValues.has(key) ? (settingValues.get(key) as T) : fallback),
+      set: setSetting,
+      onChange: (cb) => {
+        settingListeners.add(cb);
+        return () => void settingListeners.delete(cb);
+      },
+    },
     components: {
       Panel,
       Slider,
@@ -680,6 +715,8 @@ export function fakeApi({
     panels,
     stages,
     stylesheets,
+    settingsSections,
+    setSetting,
     coverage,
     probes,
     prewarms: () => prewarms,

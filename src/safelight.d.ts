@@ -6,7 +6,7 @@
 // functions for their types only; reach those through `api`.
 // Safelight 3.2.9. GPL-3.0-only.
 
-import type { ButtonHTMLAttributes, CSSProperties, ComponentType, DOMAttributes, DragEvent, InputHTMLAttributes, JSX, MemoExoticComponent, MouseEvent, ReactNode, Ref, RefObject, TextareaHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ComponentType, DOMAttributes, DragEvent, InputHTMLAttributes, JSX, MemoExoticComponent, MouseEvent, MouseEventHandler, ReactNode, Ref, RefObject, TextareaHTMLAttributes } from "react";
 import type { StoreApi, UseBoundStore } from "zustand";
 
 // src/extensions/api/library.ts
@@ -1184,6 +1184,11 @@ declare const MASKABLE_PHASES: readonly ProcessingPhase[];
  *    vec3 baselineTone(vec3);  // the baseline tone the first read lays over a RAW
  *    vec3 slUntone(vec3);      // baselineTone undone, its headroom above 1 and its line
  *                              // below 0 included. Needs Safelight 3.2.9
+ *    uniform vec4 uPassRect;   // the part of the photo the pass covers, in source UV:
+ *                              // x, y, width, height; (0, 0, 1, 1) but in a zoomed view's
+ *                              // native window (windowSafe). Needs Safelight 3.2.9
+ *    vec2 sourceUv(vec2 uv);   // the photo's own UV of pass UV `uv`:
+ *                              // uPassRect.xy + uv * uPassRect.zw. Needs Safelight 3.2.9
  *    float luma(vec3); vec3 srgbToLinear(vec3);
  *    vec3 linearToSrgb(vec3);  // display encode: clips to 0..1
  *    vec3 linearToSrgbU(vec3); // same curve, clamps below 0 only; keeps values above 1.0
@@ -1246,6 +1251,19 @@ export interface StagePass {
      *  holds a full-size target while the photo is open; a pass that nothing
      *  draws after keeps nothing. Exports and thumbnails keep none (since 3.2.3). */
     keep?: boolean;
+    /** For a `windowSafe` stage: how far, in native source pixels, this pass can
+     *  move information on every side. A number is the reach of one draw, a
+     *  whole number from 0 to 4096, which counts once for each draw the pass
+     *  takes. `{ key }` names a uniform the stage declares (usually a `derived`
+     *  one) whose value this frame is the pass's whole reach, all its draws
+     *  together: for a pass whose draws reach very differently. A value that
+     *  isn't a finite number of 0 or more keeps the view on the held size for
+     *  that frame. The stage's reach is the sum over its passes, and the zoomed
+     *  view cuts that many more native pixels around what it shows. Default 0.
+     *  Needs Safelight 3.2.9; older builds ignore it. */
+    reach?: number | {
+        key: string;
+    };
 }
 
 /** The values a processing stage receives and hands back (see
@@ -1512,6 +1530,16 @@ export interface ProcessingStageContribution {
      *  for any stage that smooths or removes detail. Needs Safelight 3.2.4;
      *  older builds ignore it. */
     keepsDetail?: boolean;
+    /** The stage's passes and inline glsl are correct when run on a crop of the
+     *  photo: they take photo positions from `sourceUv()` and read `uSourceSize`
+     *  only as a density, never as the photo's size (that is
+     *  `uSourceSize / uPassRect.zw`), and the inline reads its result only as
+     *  `stageResult` or `stageResult4`. Zoomed in past the photo's held size on a
+     *  RAW, Develop then runs the stage on a window of the photo's own pixels
+     *  once the view settles, as an export renders it; give each pass its
+     *  `reach`. A stage at work without it keeps the view on the held size.
+     *  Needs Safelight 3.2.9; older builds ignore it. */
+    windowSafe?: boolean;
     /** The stage needs the decode as the sensor recorded it, as a film negative
      *  inversion does to read the film's densities. While the stage is at work
      *  on a photo (its `dormantWhen` doesn't hold), the photo renders without
@@ -2473,6 +2501,15 @@ export interface SafelightAPI {
          *  `maskId` null. Lets one component serve as both a panel's `component` and
          *  its `mask.component`. */
         useParamScope(): ParamScope;
+        /** `edit` with these panels switched off for good, as it would be saved:
+         *  each panel's settings at their defaults (white balance at the open
+         *  photo's as shot) and its extension values dropped, by the rules the
+         *  preview-off eye draws with, while values an extension works out for the
+         *  photo stay. `taken` is what that changed, as it stood, to merge back over
+         *  the edit when the panels are switched on. Nothing is committed: hand the
+         *  edit to useDevelopStore's restoreEdit for one undo step. Needs Safelight
+         *  3.2.9. */
+        switchPanelsOff(edit: PanelEdit, panelIds: readonly string[]): PanelsSwitchedOff;
         /** An extension's local history on the open photo: the steps it made
          *  (every commit through its own `api.stores.useDevelopStore` is made in
          *  its name) and the one its settings show now; null for a null `source`.
@@ -3857,7 +3894,8 @@ export interface ExtensionManifest {
     worksWith?: string[];
     /** SPDX license id, e.g. "MIT". */
     license?: string;
-    /** Minimum SafeLight version required, e.g. "1.2.0". Blocks install below it. */
+    /** Minimum SafeLight version required, e.g. "1.2.0". Below it the extension
+     *  is neither installed nor started. */
     minAppVersion?: string;
     /** Capabilities the extension requests (shown to the user in the store). Only
      *  `network` is *enforced* — declared HTTPS origins are added to the app's
@@ -6204,6 +6242,11 @@ export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElemen
     onAccept?: (value: string) => void;
 }
 
+/** A text field for a number. `onChange` gets only numbers inside `min` and
+ *  `max` as they are typed; text on its way to one ("-", "1.") waits, a value
+ *  outside them lands clamped on Enter or blur, and text that isn't a number
+ *  puts `value` back. "," or "." is the decimal separator, and the arrow keys
+ *  move by `step` (default 1). */
 export interface NumberInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value" | "type"> {
     value: number;
     onChange: (value: number) => void;
@@ -6398,6 +6441,10 @@ export interface ListProps {
     children: ReactNode;
     /** The list's accessible name, such as "Snapshots". */
     ariaLabel?: string;
+    /** Called for a click on the list's own space, such as the gaps between
+     *  its rows or a group's, and never for one on a row or a group's header:
+     *  for deselecting the picked row. Needs Safelight 3.2.9. */
+    onBackgroundClick?(): void;
 }
 
 /** A small button after a row's main button, shown while the row is under the
@@ -6422,8 +6469,15 @@ export interface ListRowAction {
 
 /** The row's main button takes every `<button>` attribute and handler given,
  *  so a click, a held press, a context menu or a key reaches it as it would a
- *  button of your own. `title` is its tooltip. */
-export interface ListRowProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+ *  button of your own. `title` is its tooltip. `onMouseEnter` and
+ *  `onMouseLeave` go to the whole row instead. */
+export interface ListRowProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "onMouseEnter" | "onMouseLeave"> {
+    /** Called as the pointer comes onto the row, its switch, actions, ✕ and name
+     *  field included, so moving among them never leaves it: for a preview of
+     *  the row's layer while it is pointed at. Needs Safelight 3.2.9. */
+    onMouseEnter?: MouseEventHandler<HTMLLIElement>;
+    /** Called as the pointer leaves the whole row. Needs Safelight 3.2.9. */
+    onMouseLeave?: MouseEventHandler<HTMLLIElement>;
     /** The row's name, cut with an ellipsis when it doesn't fit. */
     label: ReactNode;
     /** Muted text at the row's end, such as a count or what a step changed. */
@@ -6449,10 +6503,12 @@ export interface ListRowProps extends Omit<ButtonHTMLAttributes<HTMLButtonElemen
      *  dimmed unless `dimmed` says so. */
     onToggleVisible?(): void;
     /** Lets the row be renamed in place: a double-click or F2 on it opens a name
-     *  field holding the label's text. Enter or leaving the field calls this
-     *  with the trimmed name, unless it's empty or unchanged; Escape keeps the
-     *  old name. A caller's `onDoubleClick` or `onKeyDown` runs first and keeps
-     *  the field shut by calling `preventDefault`. */
+     *  field holding the label's text, and the app's shortcuts leave F2 to the
+     *  row while it has focus (`data-own-keys`), so Rename photo stays out of
+     *  it. Enter or leaving the field calls this with the trimmed name, unless
+     *  it's empty or unchanged; Escape keeps the old name. A caller's
+     *  `onDoubleClick` or `onKeyDown` runs first and keeps the field shut by
+     *  calling `preventDefault`. */
     onRename?(name: string): void;
     /** Holds the name field open or shut, for a Rename button or menu item of
      *  your own; the row then only asks through `onRenamingChange`. */
@@ -7697,6 +7753,29 @@ export interface InputProfileResolver {
      *  photo to the browser's own decode (sRGB, as without a resolver). A
      *  throw, an answer later than 3 s or an invalid transform counts as null. */
     resolve(photo: InputProfilePhoto, file: Blob): Promise<InputTransform | null>;
+}
+
+// src/modules/develop/panel-bypass.ts
+
+/** An edit as the develop store holds it. */
+export interface PanelEdit {
+    params: DevelopParams;
+    paramBag: Record<string, unknown>;
+}
+
+/** What switching panels off made of an edit. */
+export interface PanelsSwitchedOff {
+    /** The edit with the panels' settings at their defaults and their extension
+     *  values dropped. The very `params` or `paramBag` given when nothing in it
+     *  changed. */
+    edit: PanelEdit;
+    /** The settings and extension values switching them off changed, as they
+     *  stood: merge them back over the edit to switch the panels on again. Empty
+     *  when the panels were already at their defaults. */
+    taken: {
+        params: Partial<DevelopParams>;
+        paramBag: Record<string, unknown>;
+    };
 }
 
 // src/state/local-history-types.ts

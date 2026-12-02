@@ -26,11 +26,16 @@ range masks.
   size, or Shift and the scroll wheel over the photo, Shift+`[` and
   Shift+`]` its feather, `,` and `.` its opacity, and Shift+`,` and
   Shift+`.` its flow (by default). While a mask tool is on, Delete removes
-  the selected component, and the mask with its last one; with no tool on,
-  its row's × does.
+  the selected component, and the mask with its last one, and with nothing
+  selected it does nothing. With no tool on, its row's × does; to have
+  Delete do it then too, turn on **Delete removes the selected component
+  with no tool on** in Preferences ▸ Extensions ▸ Masking. While a mask is
+  selected, a plain drag on the photo then no longer pans it and a click no
+  longer zooms, though Ctrl+drag still pans.
 - The list shows each mask: hovering it shows its coverage over the photo,
   the eye hides it, ⊘ inverts it, × deletes it, a double-click or F2 renames
-  it and a click selects it.
+  it and a click selects it. A click in the gaps between rows or the panel's
+  empty space deselects it.
 - A selected mask's **Coverage** tab lists its components. The chip in front
   of each cycles how it combines: added, subtracted or intersected. **+ Add
   Component** adds another; a range added to a mask confines it. The

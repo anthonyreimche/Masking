@@ -280,11 +280,11 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   }
 
   const onPointerDown = (e: ReactPointerEvent) => {
-    if (e.button !== 0) return;
+    const t = maskTool();
+    if (e.button !== 0 || t.activeTool !== "mask") return;
     const { x: px, y: py } = frameXY(e);
     e.currentTarget.setPointerCapture(e.pointerId);
     const down = toSource(px, py);
-    const t = maskTool();
 
     // Colour-range eyedropper: probe the scene-linear colour under the cursor
     // into the selected colour-range component, then stop picking and let go
@@ -294,8 +294,6 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
       void pickColour(selectedMask.id, selectedComp.id, px, py);
       return;
     }
-
-    if (activeTool !== "mask") return;
 
     // Editing an existing component's handle wins.
     const handle = hitSelectedComponent(px, py);
@@ -545,7 +543,13 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   return (
     <div
       data-mask-canvas=""
-      style={{ position: "absolute", inset: 0, cursor: api.cursors.resolve(maskColorPicking ? "pick" : "crosshair"), touchAction: "none" }}
+      style={{
+        position: "absolute",
+        inset: 0,
+        // Held with no tool on, a click does nothing, so no zoom magnifier.
+        cursor: api.cursors.resolve(activeTool !== "mask" ? "default" : maskColorPicking ? "pick" : "crosshair"),
+        touchAction: "none",
+      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -700,13 +704,16 @@ function ToolCursors({ pointer }: { pointer: PointerStore }) {
   );
 }
 
-// Whether the tool takes `action` now; with `run`, take it. The brush size
-// keys size only the armed brush; Delete removes the selected component,
-// and the mask with its last one.
+// Whether the tool takes `action` now; with `run`, take it. The brush keys
+// set the brush only while a tool is on, and size only the armed brush.
+// Delete removes the selected component, and the mask with its last one; an
+// armed tool, or a selected mask, takes it with no component selected too, so
+// it never reaches core's photo removal.
 function takeAction(action: string, run: boolean): boolean {
   const t = maskTool();
+  const armed = t.activeTool === "mask";
   if (action === "mask.delete") {
-    if (!t.selectedMaskId || !t.selectedComponentId) return false;
+    if (!t.selectedMaskId || !t.selectedComponentId) return armed || !!t.selectedMaskId;
     if (run) {
       removeComponent(t.selectedMaskId, t.selectedComponentId);
       void api.stores.useDevelopStore.getState().commitEdit("Delete Component");
@@ -719,8 +726,8 @@ function takeAction(action: string, run: boolean): boolean {
     opacity: t.brushOpacity,
     flow: t.brushFlow,
   });
-  if (!step) return false;
-  if (step.key === "size" && !(t.activeTool === "mask" && t.maskToolType === "brush")) return false;
+  if (!step || !armed) return false;
+  if (step.key === "size" && t.maskToolType !== "brush") return false;
   if (run) {
     const patch: Partial<MaskTool> = {};
     patch[BRUSH_KEYS[step.key]] = step.value;

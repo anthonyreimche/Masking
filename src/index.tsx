@@ -11,6 +11,7 @@ import { MASK_TOOL } from "./MaskCanvas";
 import { MasksPanel } from "./MasksPanel";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
+import { DELETE_WITHOUT_TOOL, MASK_SETTINGS } from "./settings";
 import { maskTool, resetMaskTool, setMaskTool, subscribeMaskTool } from "./state";
 import { type Line, masksStage } from "./stages";
 import { masksCss } from "./styles";
@@ -29,6 +30,7 @@ export function activate(host: SafelightAPI): void {
   resetMaskTool();
   host.registerStylesheet({ id: STYLESHEET_ID, css: masksCss(host.ui.tokens) });
   host.registerProcessingStage(masksStage(LINE));
+  host.registerSettings(MASK_SETTINGS);
   host.registerPanel({
     id: PANEL_ID,
     title: "Masking",
@@ -42,12 +44,16 @@ export function activate(host: SafelightAPI): void {
   });
   for (const s of stop) s();
   const develop = host.stores.useDevelopStore;
-  // An armed mask tool holds the canvas; leaving it lets go.
-  let armed = false;
+  // An armed mask tool holds the canvas, and so does a selected mask when
+  // Delete is set to work with no tool on (core gives Delete to the held tool).
+  // The mask, not just its component: a Delete leaves the mask selected with
+  // none, and letting go then would hand the next Delete to photo removal.
+  let holding = false;
   const followTool = () => {
-    const next = maskTool().activeTool === "mask";
-    if (next === armed) return;
-    armed = next;
+    const t = maskTool();
+    const next = t.activeTool === "mask" || (!!t.selectedMaskId && host.settings.get(DELETE_WITHOUT_TOOL, false));
+    if (next === holding) return;
+    holding = next;
     host.develop.setCanvasTool(next ? MASK_TOOL : null);
     // The stage is dormant until a photo has a mask: build it in now.
     if (next) host.develop.prewarmStages?.();
@@ -67,6 +73,9 @@ export function activate(host: SafelightAPI): void {
   };
   stop = [
     subscribeMaskTool(followTool),
+    host.settings.onChange((key) => {
+      if (key === DELETE_WITHOUT_TOOL) followTool();
+    }),
     subscribeMaskTool(followCoverage),
     develop.subscribe(followCoverage),
     // Another photo: its masks aren't the ones selected, and the tool is left.

@@ -288,11 +288,11 @@ export function MasksPanel() {
     return seen;
   };
 
-  // Clicking empty panel space (not a row/button, which sit on child elements)
+  // Clicking empty panel space or a gap between mask rows (not a row or button)
   // deselects the current mask, collapsing its editor.
+  const deselect = () => setMaskTool({ selectedMaskId: null, selectedComponentId: null, hoveredMaskId: null });
   const deselectOnBackground = (e: ReactMouseEvent) => {
-    if (e.target !== e.currentTarget) return;
-    setMaskTool({ selectedMaskId: null, selectedComponentId: null, hoveredMaskId: null });
+    if (e.target === e.currentTarget) deselect();
   };
 
   return (
@@ -330,7 +330,7 @@ export function MasksPanel() {
         )}
 
         {masks.length > 0 && (
-          <List ariaLabel="Masks">
+          <List ariaLabel="Masks" onBackgroundClick={deselect}>
             {masks.map((m) => {
               const visible = m.visible !== false;
               return (
@@ -362,10 +362,6 @@ export function MasksPanel() {
                   onRename={(name) => {
                     renameMask(m.id, name);
                     void commitEdit("Rename Mask");
-                  }}
-                  // The name field swaps out the hovered button, so no leave reaches it.
-                  onRenamingChange={(on) => {
-                    if (!on) setMaskTool({ hoveredMaskId: null });
                   }}
                   actions={[
                     {
