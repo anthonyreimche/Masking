@@ -10,32 +10,40 @@
 // holding to a range (core's own tests cover that) and records what it was
 // asked; its ring is a stub that keeps the props of each one drawn. Extension
 // mask component kinds are held in a list the test sets; maskRasterChannels
-// places extension components in order, four to a photo as core does.
+// places extension components in order, four to a photo as core does. Core's
+// list row names its eye and ✕ as ListRow does and opens a name field on a
+// double-click.
 
 import * as React from "react";
 import { create } from "zustand";
 import type {
+  AppStore,
+  BrushControlsProps,
   BrushCursorProps,
+  BrushMaskTintProps,
   BrushSettings,
-  ContextMenuProps,
   CanvasTool,
+  ContextMenuItem,
+  ContextMenuProps,
   DevelopOverlayState,
   DevelopParams,
-  DevelopStoreState,
+  DevelopState,
   HSLAdjustments,
+  ListProps,
+  ListRowProps,
   Mask,
   MaskAdjustments,
-  RegisteredMaskComponentKind,
   MaskPanelEntry,
   PanelContribution,
   PanelProps,
   ProcessingStageContribution,
+  RegisteredMaskComponentKind,
   SafelightAPI,
   SliderProps,
-  StoreApi,
+  StageDeriveContext,
   StylesheetContribution,
   ToneCurves,
-  UiTokens,
+  UITokens,
 } from "../../src/safelight";
 import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../../src/defaults";
 import { HSL_CHANNELS, defaultMaskAdjustments } from "../../src/masks";
@@ -47,7 +55,23 @@ export type DevelopCall =
 
 export type Rgb = readonly [number, number, number];
 
-export const TOKENS: UiTokens = {
+type FakeTokens = Pick<
+  UITokens,
+  | "accent"
+  | "surface2"
+  | "surface3"
+  | "borderSubtle"
+  | "textPrimary"
+  | "textSecondary"
+  | "textMuted"
+  | "sliderFill"
+  | "labelRed"
+  | "labelYellow"
+  | "labelBlue"
+  | "rowSelected"
+>;
+
+export const TOKENS: FakeTokens = {
   accent: "var(--color-accent)",
   surface2: "var(--color-surface-2)",
   surface3: "var(--color-surface-3)",
@@ -59,18 +83,32 @@ export const TOKENS: UiTokens = {
   labelRed: "var(--color-label-red)",
   labelYellow: "var(--color-label-yellow)",
   labelBlue: "var(--color-label-blue)",
+  rowSelected: "var(--sl-row-selected)",
 };
 
 /** The process version the fake core calls current. */
 export const CURRENT_PROCESS_VERSION = 3;
 
-export const PARAMS: DevelopParams = {
+/** Core's name for the step Update processing adds, as api.develop.labels gives it. */
+export const UPDATE_PROCESSING = "Update processing";
+
+// Masking reads only these of core's params, so the rest stay out of the fake.
+export const PARAMS = {
   crop: { ...DEFAULT_CROP },
   straighten: 0,
   transform: { ...DEFAULT_TRANSFORM },
   masks: [],
   processVersion: 3,
-};
+} as unknown as DevelopParams;
+
+/** What a stage's derive is handed beside the params: settings at their fallbacks. */
+export const DERIVE_CTX: StageDeriveContext = { settings: (_key, fallback) => fallback };
+
+/** A menu item as core's ContextMenu takes it since 3.2.8; the published
+ *  ContextMenuItem leaves out its icon and tooltip. */
+export type MenuItem = ContextMenuItem & { icon?: React.ReactNode; title?: string };
+export type MenuEntry = MenuItem | "separator";
+type SeenMenu = Omit<ContextMenuProps, "items"> & { items: MenuEntry[] };
 
 export function defaultHSL(): HSLAdjustments {
   const zero = () => Object.fromEntries(HSL_CHANNELS.map((ch) => [ch, 0])) as HSLAdjustments["hue"];
@@ -106,10 +144,59 @@ const ADJ_KEYS = new Set(Object.keys(defaultMaskAdjustments()));
 /** The mask id a MaskScope hands to what it draws. */
 export const ScopedMask = React.createContext<string | null>(null);
 
+export type FakeDevelopState = Pick<
+  DevelopState,
+  | "params"
+  | "photoId"
+  | "bypassedPanels"
+  | "setParam"
+  | "commitEdit"
+  | "resetParams"
+  | "updateMask"
+  | "updateMaskAdj"
+  | "seedMaskPanelValues"
+  | "clearMaskPanelValues"
+>;
+
+export type FakeOverlay = Pick<DevelopOverlayState, "rect" | "region" | "imageAspect">;
+
+type Develop = SafelightAPI["develop"];
+
+/** The members of SafelightAPI this fake implements, typed against the real thing. */
+type FakeMembers = Pick<SafelightAPI, "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet"> & {
+  components: Pick<SafelightAPI["components"], "Panel" | "Slider" | "MaskScope" | "ContextMenu" | "PickerIcon">;
+  stores: { useDevelopStore: AppStore<FakeDevelopState> };
+  develop: Pick<
+    Develop,
+    | "setCanvasTool"
+    | "useCanvasToolHeld"
+    | "probeMaskColour"
+    | "showMaskCoverage"
+    | "useMaskPanels"
+    | "useOlderProcessing"
+    | "BrushCursor"
+    | "BrushMaskTint"
+    | "BrushControls"
+    | "framePoint"
+    | "labels"
+  > &
+    Partial<Pick<Develop, "useMaskComponentKinds" | "maskRasterChannels" | "prewarmStages">> & {
+      useDevelopOverlay: () => FakeOverlay;
+      brush: Pick<Develop["brush"], "defaults" | "actions" | "step">;
+    };
+  extensions?: Pick<SafelightAPI["extensions"], "useSettled">;
+  accessibility: Pick<SafelightAPI["accessibility"], "useKeyboardCanvasEditing">;
+  cursors: Pick<SafelightAPI["cursors"], "resolve">;
+  ui: Pick<
+    SafelightAPI["ui"],
+    "Button" | "SegmentedControl" | "TextInput" | "NumberInput" | "Toggle" | "Field" | "Section" | "Card" | "Stack" | "Row" | "List" | "ListRow"
+  > & { tokens: FakeTokens };
+};
+
 export interface Rig {
   api: SafelightAPI;
-  develop: StoreApi<DevelopStoreState>;
-  overlay: StoreApi<DevelopOverlayState>;
+  develop: AppStore<FakeDevelopState>;
+  overlay: AppStore<FakeOverlay>;
   calls: DevelopCall[];
   panels: PanelContribution[];
   stages: ProcessingStageContribution[];
@@ -137,14 +224,122 @@ export interface Rig {
   brushSteps: BrushStepAsked[];
   /** The props of each official brush ring drawn now that draws something. */
   brushCursors(): BrushCursorProps[];
+  /** The props of each official brush tint drawn now. */
+  brushTints(): BrushMaskTintProps[];
+  /** How many times the official brush controls were drawn. */
+  brushControlsDrawn(): number;
   /** Interface scale as framePoint applies it. */
   setFrameZoom(zoom: number): void;
   /** The props of the core menu open now, or null. */
-  menu(): ContextMenuProps | null;
+  menu(): SeenMenu | null;
   /** The mask component kinds extensions have registered, as the hook gives them. */
   setKinds(kinds: readonly RegisteredMaskComponentKind[]): void;
   /** Whether the installed extensions have finished starting (true to begin with). */
   setSettled(on: boolean): void;
+}
+
+function List({ children, ariaLabel }: ListProps) {
+  return React.createElement("ol", { "data-kit": "list", "aria-label": ariaLabel }, children);
+}
+
+function RenameField({ initial, onDone }: { initial: string; onDone: (name: string | null) => void }) {
+  const [name, setName] = React.useState(initial);
+  const done = React.useRef(false);
+  const finish = (next: string | null) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(next);
+  };
+  return React.createElement("input", {
+    autoFocus: true,
+    value: name,
+    "aria-label": "Name",
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value),
+    onBlur: () => finish(name),
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === "Enter") finish(name);
+      if (e.key === "Escape") finish(null);
+    },
+  });
+}
+
+function ListRow({
+  label,
+  detail,
+  leading,
+  selected,
+  current,
+  dimmed,
+  visible = true,
+  onToggleVisible,
+  onRename,
+  onRenamingChange,
+  actions,
+  onRemove,
+  removeLabel,
+  onDoubleClick,
+  onKeyDown,
+  ...rest
+}: ListRowProps) {
+  const [renaming, setRenamingState] = React.useState(false);
+  const setRenaming = (next: boolean) => {
+    setRenamingState(next);
+    onRenamingChange?.(next);
+  };
+  const text = typeof label === "string" ? label : "";
+  const eye = `${visible ? "Hide" : "Show"} ${text}`;
+  const remove = removeLabel ?? `Remove ${text}`;
+  const finish = (name: string | null) => {
+    const trimmed = name?.trim();
+    if (trimmed && trimmed !== text) onRename?.(trimmed);
+    setRenaming(false);
+  };
+  return React.createElement(
+    "li",
+    { "data-kit": "list-row", "data-dimmed": dimmed ? "" : undefined },
+    onToggleVisible &&
+      React.createElement("button", { type: "button", "aria-label": eye, title: eye, onClick: onToggleVisible }, visible ? "◉" : "○"),
+    renaming
+      ? React.createElement(RenameField, { initial: text, onDone: finish })
+      : React.createElement(
+          "button",
+          {
+            type: "button",
+            "aria-current": selected || current ? "true" : undefined,
+            onDoubleClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+              onDoubleClick?.(e);
+              if (onRename && !e.defaultPrevented) setRenaming(true);
+            },
+            onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+              onKeyDown?.(e);
+              if (onRename && e.key === "F2" && !e.defaultPrevented) {
+                e.preventDefault();
+                setRenaming(true);
+              }
+            },
+            ...rest,
+          },
+          leading,
+          React.createElement("span", null, label),
+          detail != null && React.createElement("span", { "data-detail": "" }, detail),
+        ),
+    actions?.map((a) =>
+      React.createElement(
+        "button",
+        {
+          key: a.label,
+          type: "button",
+          "aria-label": a.icon != null ? a.label : undefined,
+          "aria-pressed": a.pressed,
+          title: a.title ?? a.label,
+          disabled: a.disabled,
+          onClick: a.onClick,
+        },
+        a.icon ?? a.label,
+      ),
+    ),
+    onRemove && React.createElement("button", { type: "button", "aria-label": remove, title: remove, onClick: onRemove }, "×"),
+  );
 }
 
 export function fakeApi({
@@ -152,6 +347,8 @@ export function fakeApi({
   brushDefaults = BRUSH_DEFAULTS,
   kindsApi = true,
   settledApi = true,
+  prewarmApi = true,
+  updateProcessingLabel = UPDATE_PROCESSING,
 } = {}): Rig {
   const calls: DevelopCall[] = [];
   const panels: PanelContribution[] = [];
@@ -172,11 +369,12 @@ export function fakeApi({
   let pending: (() => void)[] = [];
   const brushSteps: BrushStepAsked[] = [];
   const cursors = new Map<number, BrushCursorProps>();
+  const tints = new Map<number, BrushMaskTintProps>();
   let nextCursor = 0;
   let frameZoom = 1;
-  let openMenu: ContextMenuProps | null = null;
+  let openMenu: SeenMenu | null = null;
 
-  const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set, get) => {
+  const develop = create<FakeDevelopState>()((set, get) => {
     const mapMask = (id: string, map: (m: Mask) => Mask) =>
       set((s) => ({ params: { ...s.params, masks: s.params.masks.map((m) => (m.id === id ? map(m) : m)) } }));
     const owned = (maskId: string, owns: readonly string[], seed: boolean) => {
@@ -228,7 +426,7 @@ export function fakeApi({
       clearMaskPanelValues: (maskId, owns) => owned(maskId, owns, false),
     };
   });
-  const overlay: StoreApi<DevelopOverlayState> = create<DevelopOverlayState>()(() => ({
+  const overlay = create<FakeOverlay>()(() => ({
     rect: { x: 0, y: 0, w: 1000, h: 1000 },
     region: null,
     imageAspect: 1,
@@ -251,6 +449,58 @@ export function fakeApi({
     return null;
   }
 
+  function BrushMaskTint(props: BrushMaskTintProps) {
+    const id = React.useRef(nextCursor++).current;
+    tints.set(id, props);
+    React.useEffect(() => () => void tints.delete(id), [id]);
+    return null;
+  }
+
+  // Core's official brush controls: Size, Feather, Opacity and Flow as whole
+  // percentages over the official ranges, the slider dragged previewing the
+  // brush, and Erase when the tool erases.
+  const BRUSH_ROWS = [
+    { key: "size", label: "Size", min: 1, max: 50 },
+    { key: "feather", label: "Feather", min: 0, max: 100 },
+    { key: "opacity", label: "Opacity", min: 1, max: 100 },
+    { key: "flow", label: "Flow", min: 1, max: 100 },
+  ] as const;
+  let brushControlsDrawn = 0;
+  function BrushControls({ settings, onChange, onPreview, erase, onEraseChange }: BrushControlsProps) {
+    brushControlsDrawn++;
+    return React.createElement(
+      "div",
+      { "data-brush-controls": "" },
+      ...BRUSH_ROWS.map(({ key, label, min, max }) =>
+        React.createElement(Slider, {
+          key,
+          label,
+          value: Math.round(settings[key] * 100),
+          min,
+          max,
+          step: 1,
+          defaultValue: Math.round(brushDefaults[key] * 100),
+          onChange: (v: number) => {
+            onChange({ ...settings, [key]: v / 100 });
+            onPreview?.(true);
+          },
+          onCommit: () => onPreview?.(false),
+        }),
+      ),
+      erase !== undefined && onEraseChange
+        ? React.createElement(
+            "div",
+            { title: "Hold Alt while painting to erase" },
+            React.createElement(
+              "button",
+              { type: "button", role: "switch", "data-kit": "toggle", "aria-checked": erase, "aria-label": "Erase", onClick: () => onEraseChange(!erase) },
+              "Erase",
+            ),
+          )
+        : null,
+    );
+  }
+
   function stepBrush(action: string, brush: Partial<BrushSettings>) {
     brushSteps.push({ action, brush: { ...brush } });
     const s = BRUSH_STEPS[action];
@@ -265,12 +515,13 @@ export function fakeApi({
   // Core's menu as far as a panel sees it: its items, a choice runs one and
   // closes the menu; Escape, scroll and an outside click call onClose.
   function ContextMenu(props: ContextMenuProps) {
-    openMenu = props;
+    const seen: SeenMenu = { ...props, items: props.items };
+    openMenu = seen;
     React.useEffect(() => () => void (openMenu = null), []);
     return React.createElement(
       "div",
       { role: "menu" },
-      props.items.map((item, i) =>
+      seen.items.map((item, i) =>
         item === "separator"
           ? React.createElement("div", { key: `sep-${i}`, role: "separator" })
           : React.createElement(
@@ -291,14 +542,20 @@ export function fakeApi({
     );
   }
 
-  const api: SafelightAPI = {
+  const members: FakeMembers = {
     version: 1,
     extensionId: "safelight.masks",
     react: React,
     registerPanel: (c) => void panels.push(c),
     registerProcessingStage: (c) => void stages.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
-    components: { Panel, Slider, MaskScope, ContextMenu },
+    components: {
+      Panel,
+      Slider,
+      MaskScope,
+      ContextMenu,
+      PickerIcon: ({ size }) => React.createElement("svg", { "data-kit": "picker-icon", "data-size": size, "aria-hidden": true }),
+    },
     stores: { useDevelopStore: develop },
     develop: {
       useDevelopOverlay: () => overlay(),
@@ -330,23 +587,30 @@ export function fakeApi({
             },
           }
         : {}),
-      prewarmStages: () => {
-        prewarms++;
-      },
+      ...(prewarmApi
+        ? {
+            prewarmStages: () => {
+              prewarms++;
+            },
+          }
+        : {}),
       brush: { defaults: brushDefaults, actions: Object.keys(BRUSH_STEPS), step: stepBrush },
       BrushCursor,
+      BrushMaskTint,
+      BrushControls,
       framePoint: (el, clientX, clientY) => {
         const r = el.getBoundingClientRect();
         return { x: (clientX - r.left) / frameZoom, y: (clientY - r.top) / frameZoom };
       },
+      labels: { updateProcessing: updateProcessingLabel },
     },
     ...(settledApi ? { extensions: { useSettled: () => settled((s) => s.on) } } : {}),
     accessibility: { useKeyboardCanvasEditing: () => keyboard((s) => s.on) },
-    cursors: { resolve: (token) => (token === "crosshair" ? "crosshair" : "default") },
+    cursors: { resolve: (token) => (token === "crosshair" ? "crosshair" : token === "pick" ? "cell" : "default") },
     ui: {
       tokens: TOKENS,
-      // Core's kit Button and SegmentedControl, standing in with their look as
-      // data so a test can tell them from hand-rolled ones.
+      // Core's kit, standing in with its look as data so a test can tell it
+      // from hand-rolled controls.
       Button: ({ variant = "secondary", size = "md", active = false, full = false, ...rest }) =>
         React.createElement("button", {
           type: "button",
@@ -369,8 +633,44 @@ export function fakeApi({
             ),
           ),
         ),
+      TextInput: ({ value, onChange, ...rest }) =>
+        React.createElement("input", { "data-kit": "text-input", value, onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value), ...rest }),
+      NumberInput: ({ value, onChange, width = "56px", style, ...rest }) =>
+        React.createElement("input", {
+          type: "number",
+          "data-kit": "number-input",
+          value,
+          onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+            const n = parseFloat(e.target.value);
+            if (Number.isFinite(n)) onChange(n);
+          },
+          style: { width, ...style },
+          ...rest,
+        }),
+      Toggle: ({ checked, onChange, label, ariaLabel }) =>
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            role: "switch",
+            "data-kit": "toggle",
+            "aria-checked": checked,
+            "aria-label": ariaLabel ?? (typeof label === "string" ? label : undefined),
+            onClick: () => onChange(!checked),
+          },
+          label,
+        ),
+      Field: ({ label, children }) => React.createElement("div", { "data-kit": "field" }, label != null && React.createElement("span", null, label), children),
+      Section: ({ title, right, children }) =>
+        React.createElement("div", { "data-kit": "section" }, React.createElement("div", null, React.createElement("span", null, title), right), children),
+      Card: ({ children, className }) => React.createElement("div", { "data-kit": "card", className }, children),
+      Stack: ({ children, gap = 8, style }) => React.createElement("div", { "data-kit": "stack", "data-gap": gap, style }, children),
+      Row: ({ children, gap = 8, style }) => React.createElement("div", { "data-kit": "row", "data-gap": gap, style }, children),
+      List,
+      ListRow,
     },
   };
+  const api = members as unknown as SafelightAPI;
 
   return {
     api,
@@ -409,6 +709,8 @@ export function fakeApi({
       }),
     brushSteps,
     brushCursors: () => [...cursors.values()].filter((c) => c.at !== null),
+    brushTints: () => [...tints.values()],
+    brushControlsDrawn: () => brushControlsDrawn,
     menu: () => openMenu,
     setKinds: (list) => kinds.setState({ list }),
     setSettled: (on) => settled.setState({ on }),

@@ -32,6 +32,7 @@ import {
   useMaskTool,
   type MaskTool,
 } from "./state";
+import { liveBrush } from "./viz";
 
 type Rect = OverlayRect;
 
@@ -160,7 +161,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   const { region, imageAspect, rect: bufferRect } = api.develop.useDevelopOverlay();
   const tool = useMaskTool();
   const kinds = useExtensionKinds();
-  const { activeTool, maskToolType, selectedMaskId, selectedComponentId } = tool;
+  const { activeTool, maskToolType, selectedMaskId, selectedComponentId, maskColorPicking } = tool;
   const [pointer] = React.useState(pointerStore);
   const [hovered, setHovered] = React.useState<HandleId | null>(null);
   const dragRef = React.useRef<DragState | null>(null);
@@ -286,9 +287,10 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
     const t = maskTool();
 
     // Colour-range eyedropper: probe the scene-linear colour under the cursor
-    // into the selected colour-range component, then stop picking.
+    // into the selected colour-range component, then stop picking and let go
+    // of the canvas, which Pick held with nothing to draw.
     if (t.maskColorPicking && selectedMask && selectedComp?.kind === "colorRange") {
-      setMaskTool({ maskColorPicking: false });
+      setMaskTool({ maskColorPicking: false, activeTool: "none" });
       void pickColour(selectedMask.id, selectedComp.id, px, py);
       return;
     }
@@ -537,16 +539,20 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   };
 
   const Outlines = memoOutlines();
+  const live = liveBrush(masks, tool);
+  const { BrushMaskTint } = api.develop;
 
   return (
     <div
       data-mask-canvas=""
-      style={{ position: "absolute", inset: 0, cursor: api.cursors.resolve("crosshair"), touchAction: "none" }}
+      style={{ position: "absolute", inset: 0, cursor: api.cursors.resolve(maskColorPicking ? "pick" : "crosshair"), touchAction: "none" }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerLeave={() => pointer.set({ at: null })}
     >
+      {/* The brush's painted area, as each dab lands. */}
+      {live && <BrushMaskTint dabs={live.dabs} />}
       <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
         {/* Mask components — only while the mask tool is armed. */}
         {activeTool === "mask" && (

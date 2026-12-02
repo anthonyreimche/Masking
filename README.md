@@ -20,14 +20,17 @@ range masks.
 - While painting, **Size**, **Feather**, **Opacity** and **Flow** set the
   brush, and the brush shows at the middle of the photo while you drag them.
   **Erase**, or holding Alt, takes coverage away; Shift+click paints a
-  straight line from the last brush point.
+  straight line from the last brush point. What you paint is tinted red as
+  you paint it, on either tab.
 - Develop's brush shortcuts set the brush while it is on: `[` and `]` its
-  size, Shift+`[` and Shift+`]` its feather, `,` and `.` its opacity, and
-  Shift+`,` and Shift+`.` its flow (by default). Delete removes the selected
-  component, and the mask with its last one.
+  size, or Shift and the scroll wheel over the photo, Shift+`[` and
+  Shift+`]` its feather, `,` and `.` its opacity, and Shift+`,` and
+  Shift+`.` its flow (by default). While a mask tool is on, Delete removes
+  the selected component, and the mask with its last one; with no tool on,
+  its row's × does.
 - The list shows each mask: hovering it shows its coverage over the photo,
-  the eye hides it, ⊘ inverts it, × deletes it, a double-click renames it and
-  a click selects it.
+  the eye hides it, ⊘ inverts it, × deletes it, a double-click or F2 renames
+  it and a click selects it.
 - A selected mask's **Coverage** tab lists its components. The chip in front
   of each cycles how it combines: added, subtracted or intersected. **+ Add
   Component** adds another; a range added to a mask confines it. The

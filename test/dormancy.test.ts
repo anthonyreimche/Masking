@@ -7,9 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { DevelopParams, Mask } from "../src/safelight";
-import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../src/defaults";
 import { DEFAULT_MASK_PANELS, MAX_MASKS, defaultMaskAdjustments } from "../src/masks";
 import { masksStage } from "../src/stages";
+import { DERIVE_CTX, PARAMS } from "./support/fake-api";
 
 const mask = (over: Partial<Mask> = {}): Mask => ({
   id: "m1",
@@ -23,17 +23,11 @@ const mask = (over: Partial<Mask> = {}): Mask => ({
   ...over,
 });
 
-const params = (masks: Mask[]): DevelopParams => ({
-  crop: { ...DEFAULT_CROP },
-  straighten: 0,
-  transform: { ...DEFAULT_TRANSFORM },
-  masks,
-  processVersion: 3,
-});
+const params = (masks: Mask[]): DevelopParams => ({ ...PARAMS, masks });
 
 describe.each([1, 2, 3] as const)("line %i", (line) => {
   const stage = masksStage(line);
-  const count = (masks: Mask[]) => stage.derive?.(params(masks)).uMaskCount;
+  const count = (masks: Mask[]) => stage.derive?.(params(masks), DERIVE_CTX).uMaskCount;
 
   it("is dormant while the mask count is 0", () => {
     expect(stage.dormantWhen).toEqual({ uMaskCount: 0 });

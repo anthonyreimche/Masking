@@ -69,6 +69,25 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Colour Range eyedropper", () => {
+  it("shows core's pick cursor while armed", () => {
+    expect((pickingColour() as HTMLElement).style.cursor).toBe("cell");
+  });
+
+  // Pick held the canvas only to pick: once a click has picked (or picked
+  // nothing off the photo), the canvas is let go rather than left armed with
+  // nothing to draw.
+  it("lets go of the canvas once it has picked", async () => {
+    click(pickingColour(), 250, 600);
+    await settle();
+    expect(maskTool()).toMatchObject({ activeTool: "none", maskColorPicking: false, selectedMaskId: "mask-1", selectedComponentId: "comp-1" });
+  });
+
+  it("lets go of the canvas after a click off the photo", async () => {
+    click(pickingColour(), 1100, 600);
+    await settle();
+    expect(maskTool()).toMatchObject({ activeTool: "none", maskColorPicking: false });
+  });
+
   it("asks for the mask colour at the click's place across the frame buffer", async () => {
     click(pickingColour(), 250, 600);
     await settle();

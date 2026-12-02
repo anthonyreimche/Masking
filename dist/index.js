@@ -151,8 +151,8 @@ function g(e, t, n) {
 		fv: t.flipV ? -1 : 1
 	};
 }
-function ee(e, t, n) {
-	let { theta: r, gh: i, gv: a, as: o, s, tx: c, ty: l, fh: d, fv: ee } = g(e, t, n), [_, v] = h(n), y = p(d, ee), b = [
+function _(e, t, n) {
+	let { theta: r, gh: i, gv: a, as: o, s, tx: c, ty: l, fh: d, fv: _ } = g(e, t, n), [v, y] = h(n), b = p(d, _), x = [
 		1,
 		0,
 		0,
@@ -162,11 +162,11 @@ function ee(e, t, n) {
 		-i,
 		-a,
 		1
-	], x = p(1 / o, o), S = p(1 / s, 1 / s), C = m(-c, -l), w = u(f(r), y);
-	return w = u(w, b), w = u(w, x), w = u(w, S), w = u(w, C), u(v, u(w, _));
+	], S = p(1 / o, o), C = p(1 / s, 1 / s), w = m(-c, -l), T = u(f(r), b);
+	return T = u(T, x), T = u(T, S), T = u(T, C), T = u(T, w), u(y, u(T, v));
 }
-function _(e, t, n) {
-	let { theta: r, gh: i, gv: a, as: o, s, tx: c, ty: l, fh: d, fv: ee } = g(e, t, n), [_, v] = h(n), y = [
+function v(e, t, n) {
+	let { theta: r, gh: i, gv: a, as: o, s, tx: c, ty: l, fh: d, fv: _ } = g(e, t, n), [v, y] = h(n), b = [
 		1,
 		0,
 		0,
@@ -176,17 +176,17 @@ function _(e, t, n) {
 		i,
 		a,
 		1
-	], b = p(d, ee), x = u(m(c, l), p(s, s));
-	return x = u(x, p(o, 1 / o)), x = u(x, y), x = u(x, b), x = u(x, f(-r)), u(v, u(x, _));
+	], x = p(d, _), S = u(m(c, l), p(s, s));
+	return S = u(S, p(o, 1 / o)), S = u(S, b), S = u(S, x), S = u(S, f(-r)), u(y, u(S, v));
 }
 //#endregion
 //#region src/state.ts
-var v = {
+var y = {
 	size: "brushSize",
 	feather: "brushFeather",
 	opacity: "brushOpacity",
 	flow: "brushFlow"
-}, y = {
+}, b = {
 	activeTool: "none",
 	maskToolType: "radial",
 	maskCompMode: "add",
@@ -199,25 +199,25 @@ var v = {
 	brushErase: !1,
 	maskColorPicking: !1
 };
-function b() {
+function x() {
 	let e = t.develop.brush.defaults;
 	return {
-		...y,
+		...b,
 		brushSize: e.size,
 		brushFeather: e.feather,
 		brushOpacity: e.opacity,
 		brushFlow: e.flow
 	};
 }
-var x, S = /* @__PURE__ */ new Set(), C = () => x;
-function w(e) {
-	x = {
-		...x,
+var S, C = /* @__PURE__ */ new Set(), w = () => S;
+function T(e) {
+	S = {
+		...S,
 		...e
 	};
-	for (let e of S) e();
+	for (let e of C) e();
 }
-var T = () => w(b()), E = (e) => (S.add(e), () => void S.delete(e)), te = () => e.useSyncExternalStore(E, C), D = () => w({
+var E = () => T(x()), D = (e) => (C.add(e), () => void C.delete(e)), ee = () => e.useSyncExternalStore(D, w), te = () => T({
 	activeTool: "none",
 	selectedMaskId: null,
 	selectedComponentId: null,
@@ -229,26 +229,26 @@ var T = () => w(b()), E = (e) => (S.add(e), () => void S.delete(e)), te = () => 
 function N(e, t) {
 	return A().find((t) => t.id === e)?.components.find((e) => e.id === t);
 }
-function P(e) {
-	A().length >= 16 || (j([...A(), e]), w({
+function ne(e) {
+	A().length >= 16 || (j([...A(), e]), T({
 		selectedMaskId: e.id,
 		selectedComponentId: e.components[e.components.length - 1]?.id ?? null,
 		maskTab: "coverage"
 	}));
 }
-function F(e, t) {
-	M(e, (e) => [...e, t]), w({
+function P(e, t) {
+	M(e, (e) => [...e, t]), T({
 		selectedMaskId: e,
 		selectedComponentId: t.id
 	});
 }
-function I(e, t, n) {
+function F(e, t, n) {
 	M(e, (e) => e.map((e) => e.id === t ? {
 		...e,
 		...n
 	} : e));
 }
-function ne(e, t) {
+function re(e, t) {
 	let n = [];
 	for (let r of A()) {
 		if (r.id !== e) {
@@ -263,13 +263,13 @@ function ne(e, t) {
 	}
 	j(n);
 	let r = !n.some((t) => t.id === e);
-	w({
-		selectedMaskId: r ? null : x.selectedMaskId,
-		selectedComponentId: x.selectedComponentId === t ? null : x.selectedComponentId,
-		hoveredMaskId: r && x.hoveredMaskId === e ? null : x.hoveredMaskId
+	T({
+		selectedMaskId: r ? null : S.selectedMaskId,
+		selectedComponentId: S.selectedComponentId === t ? null : S.selectedComponentId,
+		hoveredMaskId: r && S.hoveredMaskId === e ? null : S.hoveredMaskId
 	});
 }
-function re(e, t) {
+function ie(e, t) {
 	M(e, (e) => e.map((e) => {
 		if (e.id !== t) return e;
 		let n = e.mode === "add" ? "subtract" : e.mode === "subtract" ? "intersect" : "add";
@@ -279,18 +279,18 @@ function re(e, t) {
 		};
 	}));
 }
-function ie(e) {
-	let t = e === "lumRange" ? { lumRange: o() } : { colorRange: s() }, n = A().find((e) => e.id === x.selectedMaskId) ?? null;
+function ae(e) {
+	let t = e === "lumRange" ? { lumRange: o() } : { colorRange: s() }, n = A().find((e) => e.id === S.selectedMaskId) ?? null;
 	if (n) {
 		let r = n.components.length > 0 ? "intersect" : "add";
-		F(n.id, {
+		P(n.id, {
 			id: k("comp"),
 			kind: e,
 			mode: r,
 			invert: !1,
 			...t
 		});
-	} else P({
+	} else ne({
 		id: k("mask"),
 		name: e === "lumRange" ? "Luminance" : "Colour",
 		visible: !0,
@@ -307,7 +307,7 @@ function ie(e) {
 		}]
 	});
 }
-function ae(e, t, n) {
+function I(e, t, n) {
 	M(e, (e) => e.map((e) => e.id === t && e.brush ? {
 		...e,
 		brush: {
@@ -316,9 +316,9 @@ function ae(e, t, n) {
 		}
 	} : e));
 }
-var L = [], oe = () => t.develop.useMaskComponentKinds?.() ?? L, se = () => t.extensions?.useSettled() ?? !0, ce = (e) => e.reduce((e, t) => e + t.components.filter((e) => e.kind === "extension").length, 0);
-function le(e, t, n, r) {
-	if (ce(A()) >= 4) return null;
+var oe = [], se = () => t.develop.useMaskComponentKinds?.() ?? oe, ce = () => t.extensions?.useSettled() ?? !0, le = (e) => e.reduce((e, t) => e + t.components.filter((e) => e.kind === "extension").length, 0);
+function L(e, t, n, r) {
+	if (le(A()) >= 4) return null;
 	let o = {
 		id: k("comp"),
 		kind: "extension",
@@ -326,7 +326,7 @@ function le(e, t, n, r) {
 		invert: !1,
 		extension: t
 	};
-	if (e !== "new") return F(e, o), {
+	if (e !== "new") return P(e, o), {
 		maskId: e,
 		compId: o.id
 	};
@@ -341,7 +341,7 @@ function le(e, t, n, r) {
 		panels: [...i],
 		components: [o]
 	};
-	return P(s), {
+	return ne(s), {
 		maskId: s.id,
 		compId: o.id
 	};
@@ -358,31 +358,44 @@ function R(e, t, n) {
 		}
 	} : e));
 }
-var z = (e, n) => t.stores.useDevelopStore.getState().updateMask(e, { name: n });
-function B(e) {
-	j(A().filter((t) => t.id !== e)), w({
-		selectedMaskId: x.selectedMaskId === e ? null : x.selectedMaskId,
-		selectedComponentId: x.selectedMaskId === e ? null : x.selectedComponentId,
-		hoveredMaskId: x.hoveredMaskId === e ? null : x.hoveredMaskId
+var ue = (e, n) => t.stores.useDevelopStore.getState().updateMask(e, { name: n });
+function z(e) {
+	j(A().filter((t) => t.id !== e)), T({
+		selectedMaskId: S.selectedMaskId === e ? null : S.selectedMaskId,
+		selectedComponentId: S.selectedMaskId === e ? null : S.selectedComponentId,
+		hoveredMaskId: S.hoveredMaskId === e ? null : S.hoveredMaskId
 	});
 }
 //#endregion
+//#region src/viz.ts
+function B(e, t, n, r, i = null) {
+	return t && e.some((e) => e.id === t) ? t : i && n === i ? null : n && r === "coverage" && e.some((e) => e.id === n) ? n : null;
+}
+function de(e, t) {
+	if (t.activeTool !== "mask" || t.maskToolType !== "brush") return null;
+	let n = e.find((e) => e.id === t.selectedMaskId), r = n?.components.find((e) => e.id === t.selectedComponentId);
+	return !n || !r?.brush || r.mode !== "add" || r.invert || n.invert ? null : {
+		maskId: n.id,
+		dabs: r.brush.dabs
+	};
+}
+//#endregion
 //#region src/MaskCanvas.tsx
-function ue(e, t, n, r, i) {
+function fe(e, t, n, r, i) {
 	let a = d(n, r, i), o = (a.x - t.x) / t.width, s = (a.y - t.y) / t.height;
 	return {
 		x: e.x + o * e.w,
 		y: e.y + s * e.h
 	};
 }
-var V = 13, de = .06, fe = Math.PI / 12, H = {
+var V = 13, pe = .06, me = Math.PI / 12, H = {
 	add: "#4aa3ff",
 	addDim: "rgba(255,255,255,0.5)",
 	sub: "#ff7a4a",
 	subDim: "rgba(255,150,90,0.5)"
 };
-function pe(e, t, n, r) {
-	let i = (r, i) => ue(e, t, n, r, i), a = (e, t, n, i) => ({
+function he(e, t, n, r) {
+	let i = (r, i) => fe(e, t, n, r, i), a = (e, t, n, i) => ({
 		x: n + e / r,
 		y: i + t
 	});
@@ -391,7 +404,7 @@ function pe(e, t, n, r) {
 		radialHandle: (e, t) => {
 			if (t === "center") return i(e.cx, e.cy);
 			let n = Math.cos(e.angle), o = Math.sin(e.angle), s = 0, c = 0;
-			t === "e" ? s = e.rx * r : t === "w" ? s = -e.rx * r : c = t === "n" ? -e.ry : t === "s" ? e.ry : -(e.ry + de);
+			t === "e" ? s = e.rx * r : t === "w" ? s = -e.rx * r : c = t === "n" ? -e.ry : t === "s" ? e.ry : -(e.ry + pe);
 			let l = a(n * s - o * c, o * s + n * c, e.cx, e.cy);
 			return i(l.x, l.y);
 		},
@@ -405,7 +418,7 @@ function pe(e, t, n, r) {
 		}
 	};
 }
-function me() {
+function ge() {
 	let e = { at: null }, t = /* @__PURE__ */ new Set();
 	return {
 		get: () => e,
@@ -427,29 +440,29 @@ function U(e, t, n) {
 		y: e.y + Math.sin(o) * a
 	};
 }
-function he({ rect: n }) {
-	let r = t.stores.useDevelopStore, o = r((e) => e.params.masks), c = r((e) => e.params.straighten), l = r((e) => e.params.transform), u = r((e) => e.params.crop), { region: f, imageAspect: p, rect: m } = t.develop.useDevelopOverlay(), h = te(), g = oe(), { activeTool: v, maskToolType: y, selectedMaskId: b, selectedComponentId: x } = h, [S] = e.useState(me), [T, E] = e.useState(null), D = e.useRef(null), O = e.useRef(null), A = e.useMemo(() => n, [
+function _e({ rect: n }) {
+	let r = t.stores.useDevelopStore, o = r((e) => e.params.masks), c = r((e) => e.params.straighten), l = r((e) => e.params.transform), u = r((e) => e.params.crop), { region: f, imageAspect: p, rect: m } = t.develop.useDevelopOverlay(), h = ee(), g = se(), { activeTool: y, maskToolType: b, selectedMaskId: x, selectedComponentId: S, maskColorPicking: C } = h, [E] = e.useState(ge), [D, te] = e.useState(null), O = e.useRef(null), A = e.useRef(null), j = e.useMemo(() => n, [
 		n.x,
 		n.y,
 		n.w,
 		n.h
-	]), j = f ?? u, M = e.useMemo(() => _(c, l, p), [
+	]), M = f ?? u, ie = e.useMemo(() => v(c, l, p), [
 		c,
 		l,
 		p
-	]), re = e.useMemo(() => ee(c, l, p), [
+	]), ae = e.useMemo(() => _(c, l, p), [
 		c,
 		l,
 		p
-	]), { toScreen: ie, radialHandle: L } = pe(A, j, M, p), se = (e, t) => {
-		let n = (e - A.x) / A.w, r = (t - A.y) / A.h;
-		return d(re, j.x + n * j.width, j.y + r * j.height);
-	}, ce = (e) => t.develop.framePoint(e.currentTarget, e.clientX, e.clientY), R = r.getState, z = o.find((e) => e.id === b) ?? null, B = z?.components.find((e) => e.id === x) ?? null;
-	function ue(e, t) {
+	]), { toScreen: oe, radialHandle: ce } = he(j, M, ie, p), le = (e, t) => {
+		let n = (e - j.x) / j.w, r = (t - j.y) / j.h;
+		return d(ae, M.x + n * M.width, M.y + r * M.height);
+	}, R = (e) => t.develop.framePoint(e.currentTarget, e.clientX, e.clientY), ue = r.getState, z = o.find((e) => e.id === x) ?? null, B = z?.components.find((e) => e.id === S) ?? null;
+	function fe(e, t) {
 		let n = B;
 		if (!n) return null;
 		if (n.kind === "radial" && n.radial) {
-			let r = L(n.radial, "rotate");
+			let r = ce(n.radial, "rotate");
 			if (Math.hypot(e - r.x, t - r.y) <= V) return "radial-rotate";
 			for (let [r, i] of [
 				["e", "radial-e"],
@@ -457,21 +470,21 @@ function he({ rect: n }) {
 				["n", "radial-n"],
 				["s", "radial-s"]
 			]) {
-				let a = L(n.radial, r);
+				let a = ce(n.radial, r);
 				if (Math.hypot(e - a.x, t - a.y) <= V) return i;
 			}
-			let i = L(n.radial, "center");
+			let i = ce(n.radial, "center");
 			if (Math.hypot(e - i.x, t - i.y) <= V) return "radial-move";
 		} else if (n.kind === "linear" && n.linear) {
-			let r = ie(n.linear.x0, n.linear.y0), i = ie(n.linear.x1, n.linear.y1);
+			let r = oe(n.linear.x0, n.linear.y0), i = oe(n.linear.x1, n.linear.y1);
 			if (Math.hypot(e - r.x, t - r.y) <= V) return "linear-p0";
 			if (Math.hypot(e - i.x, t - i.y) <= V) return "linear-p1";
 		}
 		return null;
 	}
-	function de(e) {
+	function pe(e) {
 		let t = k("mask");
-		return P({
+		return ne({
 			id: t,
 			name: e.kind[0].toUpperCase() + e.kind.slice(1),
 			visible: !0,
@@ -485,19 +498,19 @@ function he({ rect: n }) {
 	function H(e) {
 		return e.maskAddTarget === "new" ? "new" : e.selectedMaskId && o.some((t) => t.id === e.selectedMaskId) ? e.selectedMaskId : "new";
 	}
-	async function he(e, n, r, i) {
+	async function _e(e, n, r, i) {
 		if (!m) return;
 		let a = (r - m.x) / m.w, o = (i - m.y) / m.h;
 		if (a < 0 || a > 1 || o < 0 || o > 1) return;
-		let c = R().photoId, l = await t.develop.probeMaskColour(a, o), u = R().photoId === c ? N(e, n) : void 0;
-		l && u && (I(e, n, { colorRange: {
+		let c = ue().photoId, l = await t.develop.probeMaskColour(a, o), u = ue().photoId === c ? N(e, n) : void 0;
+		l && u && (F(e, n, { colorRange: {
 			...u.colorRange ?? s(),
 			r: l[0],
 			g: l[1],
 			b: l[2]
-		} }), R().commitEdit("Colour Range Pick"));
+		} }), ue().commitEdit("Colour Range Pick"));
 	}
-	function ge(e, t, n, r) {
+	function ve(e, t, n, r) {
 		if (t.x < 0 || t.x > 1 || t.y < 0 || t.y > 1) return;
 		let i = {
 			u: t.x,
@@ -508,10 +521,10 @@ function he({ rect: n }) {
 		if (o !== "new" && z?.id === o && B?.extension?.type === e.type && z && B?.extension) {
 			let n = e.onPoint?.(B.extension.values, i);
 			if (!n) return;
-			I(z.id, B.id, { extension: {
+			F(z.id, B.id, { extension: {
 				type: e.type,
 				values: n
-			} }), D.current = {
+			} }), O.current = {
 				kind: "extension",
 				maskId: z.id,
 				compId: B.id,
@@ -520,11 +533,11 @@ function he({ rect: n }) {
 			};
 			return;
 		}
-		let s = e.onPoint?.(e.create(), i) ?? e.create(), c = le(o, {
+		let s = e.onPoint?.(e.create(), i) ?? e.create(), c = L(o, {
 			type: e.type,
 			values: s
 		}, e.label, o === "new" ? "add" : r.maskCompMode);
-		c && (w({ maskAddTarget: "current" }), D.current = {
+		c && (T({ maskAddTarget: "current" }), O.current = {
 			kind: "extension",
 			maskId: c.maskId,
 			compId: c.compId,
@@ -532,19 +545,22 @@ function he({ rect: n }) {
 			commitLabel: a
 		});
 	}
-	let _e = (e) => {
+	let W = (e) => {
 		if (e.button !== 0) return;
-		let { x: t, y: n } = ce(e);
+		let { x: t, y: n } = R(e);
 		e.currentTarget.setPointerCapture(e.pointerId);
-		let r = se(t, n), i = C();
+		let r = le(t, n), i = w();
 		if (i.maskColorPicking && z && B?.kind === "colorRange") {
-			w({ maskColorPicking: !1 }), he(z.id, B.id, t, n);
+			T({
+				maskColorPicking: !1,
+				activeTool: "none"
+			}), _e(z.id, B.id, t, n);
 			return;
 		}
-		if (v !== "mask") return;
-		let a = ue(t, n);
+		if (y !== "mask") return;
+		let a = fe(t, n);
 		if (a && z && B) {
-			D.current = {
+			O.current = {
 				kind: a,
 				maskId: z.id,
 				compId: B.id,
@@ -552,15 +568,15 @@ function he({ rect: n }) {
 			};
 			return;
 		}
-		if (y !== "brush" && y !== "radial" && y !== "linear") {
-			let t = g.find((e) => e.type === y);
-			t && ge(t, r, e, i);
+		if (b !== "brush" && b !== "radial" && b !== "linear") {
+			let t = g.find((e) => e.type === b);
+			t && ve(t, r, e, i);
 			return;
 		}
 		let s = i.maskCompMode;
-		if (y === "brush") {
+		if (b === "brush") {
 			let t = H(i), n, a, c = t === "new" ? null : o.find((e) => e.id === t), l = c?.components.find((e) => e.id === i.selectedComponentId) ?? null, u = l && l.kind === "brush" && l.mode === s ? l : null;
-			if (u && c) n = c.id, a = u.id, w({
+			if (u && c) n = c.id, a = u.id, T({
 				selectedMaskId: n,
 				selectedComponentId: a
 			});
@@ -576,7 +592,7 @@ function he({ rect: n }) {
 						feather: i.brushFeather
 					}
 				};
-				t === "new" ? n = de(e) : (n = t, F(n, e)), w({ maskAddTarget: "current" });
+				t === "new" ? n = pe(e) : (n = t, P(n, e)), T({ maskAddTarget: "current" });
 			}
 			let d = {
 				radius: i.brushSize,
@@ -585,24 +601,24 @@ function he({ rect: n }) {
 				opacity: i.brushOpacity,
 				flow: i.brushFlow
 			};
-			if (e.shiftKey && O.current) {
-				let e = O.current, t = Math.hypot((r.x - e.x) * p, r.y - e.y), o = Math.max(1, Math.ceil(t / (i.brushSize * .25)));
+			if (e.shiftKey && A.current) {
+				let e = A.current, t = Math.hypot((r.x - e.x) * p, r.y - e.y), o = Math.max(1, Math.ceil(t / (i.brushSize * .25)));
 				for (let t = 1; t <= o; t++) {
 					let i = t / o;
-					ae(n, a, {
+					I(n, a, {
 						x: e.x + (r.x - e.x) * i,
 						y: e.y + (r.y - e.y) * i,
 						...d,
 						strokeStart: t === 1 || void 0
 					});
 				}
-			} else ae(n, a, {
+			} else I(n, a, {
 				x: r.x,
 				y: r.y,
 				...d,
 				strokeStart: !0
 			});
-			O.current = r, D.current = {
+			A.current = r, O.current = {
 				kind: "brush",
 				maskId: n,
 				compId: a,
@@ -611,7 +627,7 @@ function he({ rect: n }) {
 			};
 			return;
 		}
-		let c = H(i), l = k("comp"), u = y === "radial" ? {
+		let c = H(i), l = k("comp"), u = b === "radial" ? {
 			id: l,
 			kind: "radial",
 			mode: s,
@@ -636,26 +652,26 @@ function he({ rect: n }) {
 				y1: r.y
 			}
 		}, d;
-		c === "new" ? d = de(u) : (d = c, F(d, u)), w({ maskAddTarget: "current" }), D.current = {
-			kind: y === "radial" ? "create-radial" : "create-linear",
+		c === "new" ? d = pe(u) : (d = c, P(d, u)), T({ maskAddTarget: "current" }), O.current = {
+			kind: b === "radial" ? "create-radial" : "create-linear",
 			maskId: d,
 			compId: l,
 			downSrc: r,
 			fromCenter: e.altKey
 		};
-	}, be = (e) => {
-		let { x: t, y: n } = ce(e);
-		S.set({ at: {
+	}, xe = (e) => {
+		let { x: t, y: n } = R(e);
+		E.set({ at: {
 			x: t,
 			y: n,
 			alt: e.altKey
 		} });
-		let r = D.current;
+		let r = O.current;
 		if (!r) {
-			v === "mask" && E(ue(t, n));
+			y === "mask" && te(fe(t, n));
 			return;
 		}
-		let i = se(t, n), a = e.shiftKey, o = N(r.maskId, r.compId);
+		let i = le(t, n), a = e.shiftKey, o = N(r.maskId, r.compId);
 		switch (r.kind) {
 			case "create-radial": {
 				let e, t, n, o;
@@ -663,7 +679,7 @@ function he({ rect: n }) {
 					let e = Math.max(n * p, o);
 					n = e / p, o = e;
 				}
-				I(r.maskId, r.compId, { radial: {
+				F(r.maskId, r.compId, { radial: {
 					cx: e,
 					cy: t,
 					rx: n,
@@ -675,7 +691,7 @@ function he({ rect: n }) {
 			}
 			case "create-linear": {
 				let e = a ? U(r.downSrc, i, p) : i;
-				I(r.maskId, r.compId, { linear: {
+				F(r.maskId, r.compId, { linear: {
 					x0: r.downSrc.x,
 					y0: r.downSrc.y,
 					x1: e.x,
@@ -684,7 +700,7 @@ function he({ rect: n }) {
 				break;
 			}
 			case "radial-move":
-				o?.radial && I(r.maskId, r.compId, { radial: {
+				o?.radial && F(r.maskId, r.compId, { radial: {
 					...o.radial,
 					cx: i.x,
 					cy: i.y
@@ -695,28 +711,28 @@ function he({ rect: n }) {
 			case "radial-n":
 			case "radial-s": {
 				if (!o?.radial) break;
-				let t = o.radial, n = (i.x - t.cx) * p, s = i.y - t.cy, c = Math.cos(-t.angle), l = Math.sin(-t.angle), u = c * n - l * s, d = l * n + c * s, f = t.angle, m = r.kind === "radial-e" || r.kind === "radial-w", h = m ? u : d, g = m ? t.rx * p : t.ry, ee = r.kind === "radial-e" || r.kind === "radial-s" ? 1 : -1, _, v = t.cx, y = t.cy;
-				if (e.altKey) _ = Math.abs(h);
+				let t = o.radial, n = (i.x - t.cx) * p, s = i.y - t.cy, c = Math.cos(-t.angle), l = Math.sin(-t.angle), u = c * n - l * s, d = l * n + c * s, f = t.angle, m = r.kind === "radial-e" || r.kind === "radial-w", h = m ? u : d, g = m ? t.rx * p : t.ry, _ = r.kind === "radial-e" || r.kind === "radial-s" ? 1 : -1, v, y = t.cx, b = t.cy;
+				if (e.altKey) v = Math.abs(h);
 				else {
-					let e = -ee * g;
-					_ = Math.abs(h - e) / 2;
+					let e = -_ * g;
+					v = Math.abs(h - e) / 2;
 					let n = (h + e) / 2, r = m ? Math.cos(f) * n : -Math.sin(f) * n, i = m ? Math.sin(f) * n : Math.cos(f) * n;
-					v = t.cx + r / p, y = t.cy + i;
+					y = t.cx + r / p, b = t.cy + i;
 				}
-				let b = t.rx, x = t.ry;
-				m ? b = Math.max(.002, _ / p) : x = Math.max(.002, _), a && (m && t.rx > 1e-4 ? x = Math.max(.002, t.ry * (b / t.rx)) : !m && t.ry > 1e-4 && (b = Math.max(.002, t.rx * (x / t.ry)))), I(r.maskId, r.compId, { radial: {
+				let x = t.rx, S = t.ry;
+				m ? x = Math.max(.002, v / p) : S = Math.max(.002, v), a && (m && t.rx > 1e-4 ? S = Math.max(.002, t.ry * (x / t.rx)) : !m && t.ry > 1e-4 && (x = Math.max(.002, t.rx * (S / t.ry)))), F(r.maskId, r.compId, { radial: {
 					...t,
-					rx: b,
-					ry: x,
-					cx: v,
-					cy: y
+					rx: x,
+					ry: S,
+					cx: y,
+					cy: b
 				} });
 				break;
 			}
 			case "radial-rotate": {
 				if (!o?.radial) break;
 				let e = (i.x - o.radial.cx) * p, t = i.y - o.radial.cy, n = Math.atan2(t, e) + Math.PI / 2;
-				a && (n = Math.round(n / fe) * fe), I(r.maskId, r.compId, { radial: {
+				a && (n = Math.round(n / me) * me), F(r.maskId, r.compId, { radial: {
 					...o.radial,
 					angle: n
 				} });
@@ -728,7 +744,7 @@ function he({ rect: n }) {
 					x: o.linear.x1,
 					y: o.linear.y1
 				}, i, p) : i;
-				I(r.maskId, r.compId, { linear: {
+				F(r.maskId, r.compId, { linear: {
 					...o.linear,
 					x0: e.x,
 					y0: e.y
@@ -741,7 +757,7 @@ function he({ rect: n }) {
 					x: o.linear.x0,
 					y: o.linear.y0
 				}, i, p) : i;
-				I(r.maskId, r.compId, { linear: {
+				F(r.maskId, r.compId, { linear: {
 					...o.linear,
 					x1: e.x,
 					y1: e.y
@@ -749,8 +765,8 @@ function he({ rect: n }) {
 				break;
 			}
 			case "brush": {
-				let t = C(), n = r.lastDab ?? r.downSrc;
-				Math.hypot((i.x - n.x) * p, i.y - n.y) >= t.brushSize * .25 && (ae(r.maskId, r.compId, {
+				let t = w(), n = r.lastDab ?? r.downSrc;
+				Math.hypot((i.x - n.x) * p, i.y - n.y) >= t.brushSize * .25 && (I(r.maskId, r.compId, {
 					x: i.x,
 					y: i.y,
 					radius: t.brushSize,
@@ -758,51 +774,51 @@ function he({ rect: n }) {
 					feather: t.brushFeather,
 					opacity: t.brushOpacity,
 					flow: t.brushFlow
-				}), r.lastDab = i, O.current = i);
+				}), r.lastDab = i, A.current = i);
 				break;
 			}
 		}
-	}, xe = () => {
-		let e = D.current;
-		if (D.current = null, !e) return;
+	}, Se = () => {
+		let e = O.current;
+		if (O.current = null, !e) return;
 		let t = N(e.maskId, e.compId);
-		e.kind === "create-radial" && t?.radial && (t.radial.rx < .01 || t.radial.ry < .01) || e.kind === "create-linear" && t?.linear && Math.hypot(t.linear.x1 - t.linear.x0, t.linear.y1 - t.linear.y0) < .01 ? (ne(e.maskId, e.compId), w({
+		e.kind === "create-radial" && t?.radial && (t.radial.rx < .01 || t.radial.ry < .01) || e.kind === "create-linear" && t?.linear && Math.hypot(t.linear.x1 - t.linear.x0, t.linear.y1 - t.linear.y0) < .01 ? (re(e.maskId, e.compId), T({
 			selectedMaskId: null,
 			selectedComponentId: null
-		})) : R().commitEdit(e.commitLabel ?? "Mask");
-	}, W = ve();
+		})) : ue().commitEdit(e.commitLabel ?? "Mask");
+	}, G = ye(), K = de(o, h), { BrushMaskTint: Ce } = t.develop;
 	return /* @__PURE__ */ e.createElement("div", {
 		"data-mask-canvas": "",
 		style: {
 			position: "absolute",
 			inset: 0,
-			cursor: t.cursors.resolve("crosshair"),
+			cursor: t.cursors.resolve(C ? "pick" : "crosshair"),
 			touchAction: "none"
 		},
-		onPointerDown: _e,
-		onPointerMove: be,
-		onPointerUp: xe,
-		onPointerLeave: () => S.set({ at: null })
-	}, /* @__PURE__ */ e.createElement("svg", { style: {
+		onPointerDown: W,
+		onPointerMove: xe,
+		onPointerUp: Se,
+		onPointerLeave: () => E.set({ at: null })
+	}, K && /* @__PURE__ */ e.createElement(Ce, { dabs: K.dabs }), /* @__PURE__ */ e.createElement("svg", { style: {
 		position: "absolute",
 		inset: 0,
 		width: "100%",
 		height: "100%",
 		pointerEvents: "none"
-	} }, v === "mask" && /* @__PURE__ */ e.createElement(W, {
+	} }, y === "mask" && /* @__PURE__ */ e.createElement(G, {
 		masks: o,
-		selectedMaskId: b,
-		selectedComponentId: x,
-		hovered: T,
-		rect: A,
-		crop: j,
-		forward: M,
+		selectedMaskId: x,
+		selectedComponentId: S,
+		hovered: D,
+		rect: j,
+		crop: M,
+		forward: ie,
 		imageAspect: p,
 		kinds: g
-	})), /* @__PURE__ */ e.createElement(ye, { pointer: S }));
+	})), /* @__PURE__ */ e.createElement(be, { pointer: E }));
 }
-function ge({ masks: t, selectedMaskId: n, selectedComponentId: r, hovered: i, rect: a, crop: o, forward: s, imageAspect: c, kinds: l }) {
-	let { toScreen: u, radialHandle: d, rotatedEllipsePath: f } = pe(a, o, s, c);
+function ve({ masks: t, selectedMaskId: n, selectedComponentId: r, hovered: i, rect: a, crop: o, forward: s, imageAspect: c, kinds: l }) {
+	let { toScreen: u, radialHandle: d, rotatedEllipsePath: f } = he(a, o, s, c);
 	return /* @__PURE__ */ e.createElement(e.Fragment, null, t.flatMap((t) => t.components.map((a) => {
 		let o = a.id === r && t.id === n, s = a.mode === "subtract", c = o ? s ? H.sub : H.add : s ? H.subDim : H.addDim, p = s ? H.sub : H.add, m = t.id + ":" + a.id;
 		if (a.kind === "radial" && a.radial) {
@@ -910,9 +926,9 @@ function ge({ masks: t, selectedMaskId: n, selectedComponentId: r, hovered: i, r
 		return null;
 	})));
 }
-var _e = null, ve = () => _e ??= e.memo(ge);
-function ye({ pointer: n }) {
-	let { at: r } = e.useSyncExternalStore(n.subscribe, n.get), { activeTool: i, maskToolType: a, brushErase: o, maskCompMode: s, brushSize: c, brushFeather: l, brushPreview: u } = te();
+var W = null, ye = () => W ??= e.memo(ve);
+function be({ pointer: n }) {
+	let { at: r } = e.useSyncExternalStore(n.subscribe, n.get), { activeTool: i, maskToolType: a, brushErase: o, maskCompMode: s, brushSize: c, brushFeather: l, brushPreview: u } = ee();
 	if (i !== "mask" || a !== "brush") return null;
 	let { BrushCursor: d } = t.develop;
 	return /* @__PURE__ */ e.createElement(e.Fragment, null, r && /* @__PURE__ */ e.createElement(d, {
@@ -929,9 +945,9 @@ function ye({ pointer: n }) {
 		feather: l
 	}));
 }
-function be(e, n) {
-	let r = C();
-	if (e === "mask.delete") return !r.selectedMaskId || !r.selectedComponentId ? !1 : (n && (ne(r.selectedMaskId, r.selectedComponentId), t.stores.useDevelopStore.getState().commitEdit("Delete Component")), !0);
+function xe(e, n) {
+	let r = w();
+	if (e === "mask.delete") return !r.selectedMaskId || !r.selectedComponentId ? !1 : (n && (re(r.selectedMaskId, r.selectedComponentId), t.stores.useDevelopStore.getState().commitEdit("Delete Component")), !0);
 	let i = t.develop.brush.step(e, {
 		size: r.brushSize,
 		feather: r.brushFeather,
@@ -941,117 +957,84 @@ function be(e, n) {
 	if (!i || i.key === "size" && (r.activeTool !== "mask" || r.maskToolType !== "brush")) return !1;
 	if (n) {
 		let e = {};
-		e[v[i.key]] = i.value, w(e);
+		e[y[i.key]] = i.value, T(e);
 	}
 	return !0;
 }
-var xe = {
-	overlay: he,
+var Se = {
+	overlay: _e,
 	zoomable: !0,
-	onEscape: D,
-	onAction: (e) => be(e, !0),
-	wants: (e) => be(e, !1)
-}, W = "safelight-masks", G = {
-	panel: `${W}-panel`,
-	head: `${W}-head`,
-	hint: `${W}-hint`,
-	brush: `${W}-brush`,
-	erase: `${W}-erase`,
-	muted: `${W}-muted`,
-	list: `${W}-list`,
-	row: `${W}-row`,
-	on: `${W}-on`,
-	off: `${W}-off`,
-	eye: `${W}-eye`,
-	hidden: `${W}-hidden`,
-	kinds: `${W}-kinds`,
-	rename: `${W}-rename`,
-	name: `${W}-name`,
-	invert: `${W}-invert`,
-	reveal: `${W}-reveal`,
-	remove: `${W}-remove`,
-	editor: `${W}-editor`,
-	section: `${W}-section`,
-	mode: `${W}-mode`,
-	add: `${W}-add`,
-	subtract: `${W}-subtract`,
-	intersect: `${W}-intersect`,
-	icon: `${W}-icon`,
-	caption: `${W}-caption`,
-	card: `${W}-card`,
-	cardHead: `${W}-card-head`,
-	note: `${W}-note`,
-	noteText: `${W}-note-text`,
-	dim: `${W}-dim`,
-	panels: `${W}-panels`,
-	controls: `${W}-controls`,
-	ranges: `${W}-ranges`,
-	fields: `${W}-fields`,
-	field: `${W}-field`,
-	fieldLabel: `${W}-field-label`,
-	fieldInput: `${W}-field-input`,
-	swatch: `${W}-swatch`
-}, K = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`;
-function Se(e) {
+	onEscape: te,
+	onAction: (e) => xe(e, !0),
+	wants: (e) => xe(e, !1)
+}, G = "safelight-masks", K = {
+	panel: `${G}-panel`,
+	head: `${G}-head`,
+	hint: `${G}-hint`,
+	list: `${G}-list`,
+	row: `${G}-row`,
+	on: `${G}-on`,
+	kinds: `${G}-kinds`,
+	glyph: `${G}-glyph`,
+	name: `${G}-name`,
+	invert: `${G}-invert`,
+	remove: `${G}-remove`,
+	editor: `${G}-editor`,
+	section: `${G}-section`,
+	mode: `${G}-mode`,
+	add: `${G}-add`,
+	subtract: `${G}-subtract`,
+	intersect: `${G}-intersect`,
+	icon: `${G}-icon`,
+	note: `${G}-note`,
+	noteText: `${G}-note-text`,
+	dim: `${G}-dim`,
+	panels: `${G}-panels`,
+	controls: `${G}-controls`,
+	ranges: `${G}-ranges`,
+	fields: `${G}-fields`,
+	swatch: `${G}-swatch`
+}, Ce = (e, t) => `color-mix(in srgb, ${e} ${t}%, transparent)`;
+function we(e) {
 	return `
-:where(.${G.panel} > :not(:last-child)) { margin-block: 0 0.5rem; }
-:where(.${G.head}) { display: flex; align-items: center; justify-content: space-between; }
-:where(.${G.hint}) { font-size: 10px; color: ${e.textMuted}; }
-:where(.${G.brush}) { border-radius: 0.25rem; background-color: ${K(e.surface2, 50)}; padding: 0.375rem; }
-:where(.${G.brush} > :not(:last-child)) { margin-block: 0 0.125rem; }
-:where(.${G.erase}) { display: flex; align-items: center; gap: 0.375rem; padding: 0 0.125rem; font-size: 11px; color: ${e.textSecondary}; }
-:where(.${G.muted}) { color: ${e.textMuted}; }
-:where(.${G.list} > :not(:last-child)) { margin-block: 0 0.125rem; }
-:where(.${G.row}) { display: flex; cursor: pointer; align-items: center; gap: 0.375rem; border-radius: 0.25rem; padding: 0.25rem 0.375rem; font-size: 11px; color: ${e.textSecondary}; }
-:where(.${G.row}:hover) { background-color: ${e.surface2}; }
-:where(.${G.row}.${G.on}) { background-color: ${K(e.accent, 20)}; color: ${e.textPrimary}; }
-:where(.${G.row}.${G.off}) { opacity: 0.5; }
-:where(.${G.eye}) { flex-shrink: 0; border-radius: 0.25rem; padding: 0 0.125rem; color: ${e.textMuted}; }
-:where(.${G.eye}.${G.hidden}) { color: ${K(e.textMuted, 40)}; }
-:where(.${G.eye}:hover) { color: ${e.textPrimary}; }
-:where(.${G.kinds}) { flex-shrink: 0; color: ${e.textMuted}; }
-:where(.${G.rename}) { min-width: 0; flex: 1 1 0%; border-radius: 0.25rem; background-color: ${e.surface3}; padding: 0 0.25rem; font-size: 11px; color: ${e.textPrimary}; outline: none; }
-:where(.${G.name}) { flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:where(.${G.invert}) { border-radius: 0.25rem; padding: 0 0.25rem; color: ${e.textMuted}; }
-:where(.${G.invert}:hover) { color: ${e.textPrimary}; }
-:where(.${G.invert}.${G.on}) { color: ${e.accent}; }
-:where(.${G.remove}) { border-radius: 0.25rem; padding: 0 0.25rem; color: ${e.textMuted}; }
-:where(.${G.remove}:hover) { color: ${e.labelRed}; }
-:where(.${G.reveal}:not(.${G.on})) { opacity: 0; }
-:where(.${G.row}:hover .${G.reveal}) { opacity: 1; }
-:where(.${G.editor}) { border-top: 1px solid ${e.borderSubtle}; padding-top: 0.5rem; }
-:where(.${G.editor} > :not(:last-child)) { margin-block: 0 0.5rem; }
-:where(.${G.section} > :not(:last-child)) { margin-block: 0 0.375rem; }
-:where(.${G.mode}) { width: 1rem; flex-shrink: 0; border-radius: 0.25rem; text-align: center; font-weight: 700; }
-:where(.${G.mode}.${G.add}) { color: ${e.accent}; }
-:where(.${G.mode}.${G.subtract}) { color: ${e.labelYellow}; }
-:where(.${G.mode}.${G.intersect}) { color: ${e.labelBlue}; }
-:where(.${G.icon}) { width: 0.75rem; flex-shrink: 0; text-align: center; color: ${e.textMuted}; }
-:where(.${G.caption}) { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: ${e.textMuted}; }
-:where(.${G.card}) { border-radius: 0.25rem; background-color: ${K(e.surface2, 40)}; padding: 0.375rem; }
-:where(.${G.cardHead}) { margin-bottom: 0.25rem; display: flex; align-items: center; justify-content: space-between; }
-:where(.${G.note}) { display: flex; align-items: center; justify-content: space-between; }
-:where(.${G.noteText}) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: ${e.textMuted}; }
-:where(.${G.dim}) { opacity: 0.7; }
-:where(.${G.panels}) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
-:where(.${G.controls}) { border-radius: 0.25rem; background-color: ${K(e.surface2, 40)}; padding: 0.375rem; }
-:where(.${G.controls} > :not(:last-child)) { margin-block: 0 0.25rem; }
-:where(.${G.ranges}) { border-radius: 0.25rem; background-color: ${K(e.surface2, 40)}; padding: 0.375rem; }
-:where(.${G.ranges} > :not(:last-child)) { margin-block: 0 0.125rem; }
-:where(.${G.fields}) { display: flex; flex-wrap: wrap; column-gap: 0.5rem; row-gap: 0.25rem; }
-:where(.${G.field}) { display: flex; align-items: center; gap: 0.25rem; font-size: 10px; color: ${e.textMuted}; }
-:where(.${G.fieldLabel}) { user-select: none; }
-:where(.${G.fieldInput}) { width: 2.75rem; border-radius: 0.25rem; background-color: ${e.surface2}; padding: 0 0.25rem; text-align: right; font-variant-numeric: tabular-nums; color: ${e.textPrimary}; outline: none; }
-:where(.${G.fieldInput}:focus) { background-color: ${e.surface3}; }
-:where(.${G.swatch}) { height: 0.625rem; width: 0.625rem; border-radius: 0.125rem; }
-html.sl-larger-text .${G.hint}, html.sl-larger-text .${G.caption}, html.sl-larger-text .${G.noteText}, html.sl-larger-text .${G.field} { font-size: 12px !important; }
-html.sl-larger-text .${G.erase}, html.sl-larger-text .${G.row}, html.sl-larger-text .${G.rename} { font-size: 13px !important; line-height: 1.45 !important; }
-html.sl-larger-text .${G.caption} { text-transform: none !important; letter-spacing: normal !important; }
+:where(.${K.panel} > :not(:last-child)) { margin-block: 0 0.5rem; }
+:where(.${K.head}) { display: flex; align-items: center; justify-content: space-between; }
+:where(.${K.hint}) { font-size: 10px; color: ${e.textMuted}; }
+:where(.${K.list} > :not(:last-child)) { margin-block: 0 0.125rem; }
+:where(.${K.row}) { display: flex; cursor: pointer; align-items: center; gap: 0.375rem; border-radius: 0.25rem; padding: 0.25rem 0.375rem; font-size: 11px; color: ${e.textSecondary}; }
+:where(.${K.row}:hover) { background-color: ${e.surface2}; }
+:where(.${K.row}.${K.on}) { background-color: ${e.rowSelected}; color: ${e.textPrimary}; }
+:where(.${K.kinds}) { display: inline-flex; flex-shrink: 0; gap: 0.25em; color: ${e.textMuted}; }
+:where(.${K.glyph}) { display: inline-block; width: 1.2em; text-align: center; }
+:where(.${K.name}) { flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:where(.${K.invert}) { border-radius: 0.25rem; padding: 0 0.25rem; color: ${e.textMuted}; }
+:where(.${K.invert}:hover) { color: ${e.textPrimary}; }
+:where(.${K.invert}.${K.on}) { color: ${e.accent}; }
+:where(.${K.remove}) { border-radius: 0.25rem; padding: 0 0.25rem; color: ${e.textMuted}; }
+:where(.${K.remove}:hover) { color: ${e.labelRed}; }
+:where(.${K.editor}) { border-top: 1px solid ${e.borderSubtle}; padding-top: 0.5rem; }
+:where(.${K.editor} > :not(:last-child)) { margin-block: 0 0.5rem; }
+:where(.${K.section} > :not(:last-child)) { margin-block: 0 0.375rem; }
+:where(.${K.mode}) { width: 1rem; flex-shrink: 0; border-radius: 0.25rem; text-align: center; font-weight: 700; }
+:where(.${K.mode}.${K.add}) { color: ${e.accent}; }
+:where(.${K.mode}.${K.subtract}) { color: ${e.labelYellow}; }
+:where(.${K.mode}.${K.intersect}) { color: ${e.labelBlue}; }
+:where(.${K.icon}) { width: 0.75rem; flex-shrink: 0; text-align: center; color: ${e.textMuted}; }
+:where(.${K.note}) { display: flex; align-items: center; justify-content: space-between; }
+:where(.${K.noteText}) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: ${e.textMuted}; }
+:where(.${K.dim}) { opacity: 0.7; }
+:where(.${K.panels}) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+:where(.${K.controls}) { border-radius: 0.25rem; background-color: ${Ce(e.surface2, 40)}; padding: 0.375rem; }
+:where(.${K.ranges}) { border-radius: 0.25rem; background-color: ${Ce(e.surface2, 40)}; padding: 0.375rem; }
+:where(.${K.fields}) { display: flex; flex-wrap: wrap; column-gap: 0.5rem; row-gap: 0.25rem; }
+:where(.${K.swatch}) { height: 0.625rem; width: 0.625rem; border-radius: 0.125rem; }
+html.sl-larger-text .${K.hint}, html.sl-larger-text .${K.noteText} { font-size: 12px !important; }
+html.sl-larger-text .${K.row} { font-size: 13px !important; line-height: 1.45 !important; }
 `;
 }
 //#endregion
 //#region src/MasksPanel.tsx
-var Ce = "Update processing", we = [
+var Te = [
 	{
 		type: "radial",
 		label: "Radial"
@@ -1064,332 +1047,312 @@ var Ce = "Update processing", we = [
 		type: "brush",
 		label: "Brush"
 	}
-], Te = [{
+], Ee = [{
 	kind: "lumRange",
 	label: "Luminance Range"
 }, {
 	kind: "colorRange",
 	label: "Colour Range"
-}], Ee = {
+}], De = {
 	radial: "◯",
 	linear: "▤",
 	brush: "✎",
 	lumRange: "◐",
 	colorRange: "⬤"
-}, De = {
+}, Oe = {
 	radial: "Radial",
 	linear: "Linear",
 	brush: "Brush",
 	lumRange: "Luminance",
 	colorRange: "Colour"
-}, Oe = "✧", ke = "(not installed)", q = (e) => e.kind === "extension" ? e.extension?.type ?? e.kind : e.kind, Ae = (e) => e in Ee, J = (e, t) => e.find((e) => e.type === t), je = (e, t) => Ae(e) ? Ee[e] : J(t, e)?.icon ?? Oe, Me = (e, t, n) => Ae(e) ? De[e] : J(t, e)?.label ?? (n ? ke : e.slice(e.lastIndexOf(".") + 1)), Ne = {
+}, ke = "✧", Ae = "(not installed)", q = (e) => e.kind === "extension" ? e.extension?.type ?? e.kind : e.kind, je = (e) => e in De, J = (e, t) => e.find((e) => e.type === t), Me = (e, t) => je(e) ? De[e] : J(t, e)?.icon ?? ke, Ne = (e, t, n) => je(e) ? Oe[e] : J(t, e)?.label ?? (n ? Ae : e.slice(e.lastIndexOf(".") + 1)), Pe = {
 	add: "+",
 	subtract: "−",
 	intersect: "∩"
-}, Pe = {
-	add: G.add,
-	subtract: G.subtract,
-	intersect: G.intersect
 }, Fe = {
+	add: K.add,
+	subtract: K.subtract,
+	intersect: K.intersect
+}, Ie = {
 	add: "Add (union) — click to cycle",
 	subtract: "Subtract (carve) — click to cycle",
 	intersect: "Intersect (confine) — click to cycle"
-}, Ie = (e) => e ? ` ${G.on}` : "", Le = [{
+}, Le = (e) => e ? ` ${K.on}` : "", Re = [{
 	value: "coverage",
 	label: "Coverage"
 }, {
 	value: "adjust",
 	label: "Adjust"
 }];
-function Re({ def: t, onRemove: n }) {
-	let r = t.component;
-	return /* @__PURE__ */ e.createElement("div", { className: G.card }, /* @__PURE__ */ e.createElement("div", { className: G.cardHead }, /* @__PURE__ */ e.createElement("span", { className: G.caption }, t.title), /* @__PURE__ */ e.createElement("button", {
-		type: "button",
-		onClick: n,
-		title: `Remove ${t.title} (resets its values)`,
-		className: G.remove
-	}, "×")), /* @__PURE__ */ e.createElement(r, null));
+function ze({ def: n, onRemove: r }) {
+	let { Button: i, Card: a, Section: o } = t.ui, s = n.component;
+	return /* @__PURE__ */ e.createElement(a, null, /* @__PURE__ */ e.createElement(o, {
+		title: n.title,
+		right: /* @__PURE__ */ e.createElement(i, {
+			variant: "ghost",
+			size: "sm",
+			onClick: r,
+			title: `Remove ${n.title} (resets its values)`,
+			"aria-label": `Remove ${n.title}`
+		}, "×")
+	}, /* @__PURE__ */ e.createElement(s, null)));
 }
-function ze() {
-	let { Panel: n, Slider: r, MaskScope: i, ContextMenu: o } = t.components, { Button: s, SegmentedControl: c } = t.ui, l = t.stores.useDevelopStore, u = l((e) => e.params.masks), d = l((e) => e.commitEdit), f = l((e) => e.updateMask), p = l((e) => e.updateMaskAdj), m = l((e) => e.seedMaskPanelValues), h = l((e) => e.clearMaskPanelValues), g = t.develop.useOlderProcessing(), ee = l((e) => (e.params.processVersion ?? 1) < 2), _ = oe(), y = se(), b = t.develop.useMaskPanels(), x = t.develop.useCanvasToolHeld(), S = te(), { activeTool: C, maskToolType: T, maskCompMode: E, selectedMaskId: O, selectedComponentId: k, maskTab: A } = S, j = C === "mask";
+function Be() {
+	let { Panel: n, Slider: r, MaskScope: i, ContextMenu: o } = t.components, { Button: s, Card: c, List: l, ListRow: u, SegmentedControl: d, Section: f } = t.ui, p = t.develop.labels.updateProcessing, { BrushControls: m } = t.develop, h = t.stores.useDevelopStore, g = h((e) => e.params.masks), _ = h((e) => e.commitEdit), v = h((e) => e.updateMask), y = h((e) => e.updateMaskAdj), b = h((e) => e.seedMaskPanelValues), x = h((e) => e.clearMaskPanelValues), S = t.develop.useOlderProcessing(), C = h((e) => (e.params.processVersion ?? 1) < 2), w = se(), E = ce(), D = t.develop.useMaskPanels(), O = t.develop.useCanvasToolHeld(), k = ee(), { activeTool: A, maskToolType: j, maskCompMode: M, selectedMaskId: N, selectedComponentId: ne, maskTab: P } = k, I = A === "mask";
 	e.useEffect(() => {
-		j && !x && w({ activeTool: "none" });
-	}, [j, x]);
-	let M = u.length >= 16, N = u.find((e) => e.id === O) ?? null, P = N?.components.find((e) => e.id === k) ?? null, [F, ae] = e.useState(null), [L, le] = e.useState(null), R = (e, t) => w({
+		I && !O && T({ activeTool: "none" });
+	}, [I, O]);
+	let oe = g.length >= 16, L = g.find((e) => e.id === N) ?? null, R = L?.components.find((e) => e.id === ne) ?? null, [B, de] = e.useState(null), fe = (e, t) => T({
 		maskToolType: e,
 		maskCompMode: t,
-		maskAddTarget: N ? "current" : "new",
-		activeTool: "mask"
-	}), ue = (e) => w({
+		maskAddTarget: L ? "current" : "new",
+		activeTool: "mask",
+		maskColorPicking: !1
+	}), V = (e) => T({
 		selectedMaskId: null,
 		maskToolType: e,
 		maskCompMode: "add",
 		maskAddTarget: "new",
-		activeTool: "mask"
-	}), V = (e) => {
-		w({ maskTab: "coverage" }), e === "lumRange" || e === "colorRange" ? (w({ selectedMaskId: null }), ie(e), d("New Mask")) : ue(e);
-	}, de = (e) => {
-		e === "lumRange" || e === "colorRange" ? (ie(e), d("Add Component")) : (w({ selectedComponentId: null }), R(e, "add"));
-	}, fe = (e) => (t) => {
+		activeTool: "mask",
+		maskColorPicking: !1
+	}), pe = () => T({
+		activeTool: "none",
+		maskColorPicking: !1
+	}), me = (e) => {
+		T({ maskTab: "coverage" }), e === "lumRange" || e === "colorRange" ? (T({ selectedMaskId: null }), pe(), ae(e), _("New Mask")) : V(e);
+	}, H = (e) => {
+		e === "lumRange" || e === "colorRange" ? (pe(), ae(e), _("Add Component")) : (T({ selectedComponentId: null }), fe(e, "add"));
+	}, he = (e) => (t) => {
 		let n = t.currentTarget.getBoundingClientRect();
-		ae({
+		de({
 			pick: e,
 			x: n.left,
 			y: n.bottom
 		});
-	}, H = ee ? `Needs the current processing: use ${Ce} on this photo first` : ce(u) >= 4 ? "A photo holds at most 4 of these" : void 0, pe = j ? J(_, T) : void 0, me = (e) => g && e.extensionParams, U = N ? b.filter((e) => N.panels.includes(e.id)) : [], he = N ? N.panels.filter((e) => !b.some((t) => t.id === e)) : [], ge = () => {
-		if (N) {
-			p(N.id, a());
-			for (let e of U) m(N.id, e.owns);
-			d("Mask Reset");
+	}, ge = C ? `Needs the current processing: use ${p} on this photo first` : le(g) >= 4 ? "A photo holds at most 4 of these" : void 0, U = I ? J(w, j) : void 0, _e = M === "subtract" ? "subtract" : "add", ve = j === "brush" ? `Paint to ${_e}` : j === "colorRange" ? "Click the photo to pick the target colour" : U ? "Click the photo to place a point" : `Drag on the photo to ${_e} a ${Ne(j, w, E).toLowerCase()}`, W = (e) => S && e.extensionParams, ye = L ? D.filter((e) => L.panels.includes(e.id)) : [], be = L ? L.panels.filter((e) => !D.some((t) => t.id === e)) : [], xe = () => {
+		if (L) {
+			y(L.id, a());
+			for (let e of ye) b(L.id, e.owns);
+			_("Mask Reset");
 		}
-	}, _e = (e) => {
-		N && (m(N.id, e.owns), f(N.id, { panels: [...N.panels, e.id] }), d("Add Mask Panel"));
-	}, ve = (e) => {
-		if (!N) return;
-		let t = b.find((t) => t.id === e);
-		t && h(N.id, t.owns), f(N.id, { panels: N.panels.filter((t) => t !== e) }), d("Remove Mask Panel");
-	}, ye = N ? b.filter((e) => !N.panels.includes(e.id)) : [], be = (e, t) => {
-		w({
+	}, Se = (e) => {
+		L && (b(L.id, e.owns), v(L.id, { panels: [...L.panels, e.id] }), _("Add Mask Panel"));
+	}, G = (e) => {
+		if (!L) return;
+		let t = D.find((t) => t.id === e);
+		t && x(L.id, t.owns), v(L.id, { panels: L.panels.filter((t) => t !== e) }), _("Remove Mask Panel");
+	}, Ce = L ? D.filter((e) => !L.panels.includes(e.id)) : [], we = (e, t) => {
+		T({
 			selectedMaskId: e.id,
 			selectedComponentId: t.id
 		});
-		let n = t.kind === "radial" || t.kind === "linear" || t.kind === "brush" ? t.kind : t.extension && J(_, t.extension.type) ? t.extension.type : null;
-		n && w({
+		let n = t.kind === "radial" || t.kind === "linear" || t.kind === "brush" ? t.kind : t.extension && J(w, t.extension.type) ? t.extension.type : null;
+		n && T({
 			maskToolType: n,
 			maskCompMode: t.mode === "subtract" ? "subtract" : "add",
 			maskAddTarget: "current",
 			activeTool: "mask"
 		});
-	}, xe = (e) => {
+	}, Te = (e) => {
 		let t = [];
 		for (let n of e.components) t.includes(q(n)) || t.push(q(n));
 		return t;
-	}, W = (e) => {
-		e.target === e.currentTarget && w({
-			selectedMaskId: null,
-			selectedComponentId: null,
-			hoveredMaskId: null
-		});
-	}, K = (n, i, a) => {
-		let o = v[i];
-		return /* @__PURE__ */ e.createElement(r, {
-			label: n,
-			value: Math.round(S[o] * 100),
-			min: a,
-			max: i === "size" ? 50 : 100,
-			step: 1,
-			defaultValue: Math.round(t.develop.brush.defaults[i] * 100),
-			onChange: (e) => {
-				let t = { brushPreview: !0 };
-				t[o] = e / 100, w(t);
-			},
-			onCommit: () => w({ brushPreview: !1 })
-		});
 	};
 	return /* @__PURE__ */ e.createElement(n, {
 		title: "Masking",
 		defaultOpen: !0
 	}, /* @__PURE__ */ e.createElement("div", {
-		className: G.panel,
-		onClick: W
+		className: K.panel,
+		onClick: (e) => {
+			e.target === e.currentTarget && T({
+				selectedMaskId: null,
+				selectedComponentId: null,
+				hoveredMaskId: null
+			});
+		}
 	}, /* @__PURE__ */ e.createElement(s, {
 		full: !0,
-		onClick: fe(V),
-		disabled: M,
-		title: M ? "Mask limit reached (16)" : void 0
-	}, "+ Create Mask ▾"), F && /* @__PURE__ */ e.createElement(o, {
-		x: F.x,
-		y: F.y,
-		items: Be(F.pick, _, H),
-		onClose: () => ae(null)
-	}), /* @__PURE__ */ e.createElement("div", { className: G.head }, /* @__PURE__ */ e.createElement("span", {
-		className: G.hint,
-		title: pe ? "Click the photo to place a point" : void 0
-	}, pe ? pe.label : j ? T === "brush" ? `Paint to ${E === "subtract" ? "subtract" : "add"}` : `Drag to ${E === "subtract" ? "subtract" : "add"} a ${T}` : `${u.length}/16 masks`), j && /* @__PURE__ */ e.createElement(s, {
+		onClick: he(me),
+		disabled: oe,
+		title: oe ? "Mask limit reached (16)" : void 0
+	}, "+ Create Mask ▾"), B && /* @__PURE__ */ e.createElement(o, {
+		x: B.x,
+		y: B.y,
+		items: Ve(B.pick, w, ge),
+		onClose: () => de(null)
+	}), /* @__PURE__ */ e.createElement("div", { className: K.head }, /* @__PURE__ */ e.createElement("span", { className: K.hint }, U ? U.label : `${g.length}/16 masks`), I && /* @__PURE__ */ e.createElement(s, {
 		size: "sm",
-		onClick: D
-	}, "Done")), j && T === "brush" && /* @__PURE__ */ e.createElement("div", { className: G.brush }, K("Size", "size", 1), K("Feather", "feather", 0), K("Opacity", "opacity", 1), K("Flow", "flow", 1), /* @__PURE__ */ e.createElement("label", { className: G.erase }, /* @__PURE__ */ e.createElement("input", {
-		type: "checkbox",
-		checked: S.brushErase,
-		onChange: (e) => w({ brushErase: e.target.checked }),
-		style: { accentColor: t.ui.tokens.sliderFill }
-	}), "Erase", /* @__PURE__ */ e.createElement("span", { className: G.muted }, "· Alt erase · [ ] size · ⇧ feather · , . opacity · ⇧, ⇧. flow"))), u.length > 0 && /* @__PURE__ */ e.createElement("div", {
-		className: G.list,
-		onClick: W
-	}, u.map((t) => {
+		onClick: te,
+		title: ve
+	}, "Done")), I && j === "brush" && /* @__PURE__ */ e.createElement(m, {
+		settings: {
+			size: k.brushSize,
+			feather: k.brushFeather,
+			opacity: k.brushOpacity,
+			flow: k.brushFlow
+		},
+		onChange: (e) => T({
+			brushSize: e.size,
+			brushFeather: e.feather,
+			brushOpacity: e.opacity,
+			brushFlow: e.flow
+		}),
+		onPreview: (e) => T({ brushPreview: e }),
+		erase: k.brushErase,
+		onEraseChange: (e) => T({ brushErase: e })
+	}), g.length > 0 && /* @__PURE__ */ e.createElement(l, { ariaLabel: "Masks" }, g.map((t) => {
 		let n = t.visible !== !1;
-		return /* @__PURE__ */ e.createElement("div", {
+		return /* @__PURE__ */ e.createElement(u, {
 			key: t.id,
-			onClick: () => w({
+			label: t.name,
+			leading: /* @__PURE__ */ e.createElement("span", { className: K.kinds }, Te(t).map((t) => /* @__PURE__ */ e.createElement("span", {
+				key: t,
+				className: K.glyph
+			}, Me(t, w)))),
+			detail: `(${t.components.length})`,
+			selected: t.id === N,
+			dimmed: !n,
+			visible: n,
+			onToggleVisible: () => {
+				v(t.id, { visible: !n }), _("Mask Visibility");
+			},
+			onClick: () => T({
 				selectedMaskId: t.id,
 				selectedComponentId: t.components[0]?.id ?? null,
 				maskTab: "coverage"
 			}),
-			onMouseEnter: () => w({ hoveredMaskId: t.id }),
-			onMouseLeave: () => w({ hoveredMaskId: null }),
-			className: G.row + Ie(t.id === O) + (n ? "" : ` ${G.off}`)
-		}, /* @__PURE__ */ e.createElement("button", {
-			type: "button",
-			onClick: (e) => {
-				e.stopPropagation(), f(t.id, { visible: !n }), d("Mask Visibility");
+			onMouseEnter: () => T({ hoveredMaskId: t.id }),
+			onMouseLeave: () => T({ hoveredMaskId: null }),
+			onRename: (e) => {
+				ue(t.id, e), _("Rename Mask");
 			},
-			onMouseEnter: () => w({ hoveredMaskId: null }),
-			onMouseLeave: () => w({ hoveredMaskId: t.id }),
-			title: n ? "Hide" : "Show",
-			className: G.eye + (n ? "" : ` ${G.hidden}`)
-		}, n ? "◉" : "○"), /* @__PURE__ */ e.createElement("span", { className: G.kinds }, xe(t).map((e) => je(e, _)).join(" ")), L?.id === t.id ? /* @__PURE__ */ e.createElement("input", {
-			autoFocus: !0,
-			value: L.value,
-			onClick: (e) => e.stopPropagation(),
-			onChange: (e) => le({
-				id: t.id,
-				value: e.target.value
-			}),
-			onBlur: () => {
-				let e = L.value.trim();
-				e && z(t.id, e), le(null), d("Rename Mask");
+			onRenamingChange: (e) => {
+				e || T({ hoveredMaskId: null });
 			},
-			onKeyDown: (e) => {
-				e.key === "Enter" && e.currentTarget.blur(), e.key === "Escape" && le(null);
+			actions: [{
+				label: "Invert whole mask",
+				icon: "⊘",
+				pressed: t.invert === !0,
+				onClick: () => {
+					v(t.id, { invert: !t.invert }), _("Mask Invert");
+				}
+			}],
+			onRemove: () => {
+				z(t.id), _("Delete Mask");
 			},
-			className: G.rename
-		}) : /* @__PURE__ */ e.createElement("span", {
-			className: G.name,
-			onDoubleClick: (e) => {
-				e.stopPropagation(), le({
-					id: t.id,
-					value: t.name
-				});
-			}
-		}, t.name, /* @__PURE__ */ e.createElement("span", { className: G.muted }, " (", t.components.length, ")")), /* @__PURE__ */ e.createElement("button", {
-			type: "button",
-			onClick: (e) => {
-				e.stopPropagation(), f(t.id, { invert: !t.invert }), d("Mask Invert");
-			},
-			title: "Invert whole mask",
-			className: `${G.invert} ${G.reveal}${Ie(t.invert)}`
-		}, "⊘"), /* @__PURE__ */ e.createElement("button", {
-			type: "button",
-			onClick: (e) => {
-				e.stopPropagation(), B(t.id), d("Delete Mask");
-			},
-			title: "Delete mask",
-			"aria-label": "Delete mask",
-			className: `${G.remove} ${G.reveal}`
-		}, "×"));
-	})), N && /* @__PURE__ */ e.createElement("div", { className: G.editor }, /* @__PURE__ */ e.createElement(c, {
+			removeLabel: `Delete ${t.name}`
+		});
+	})), L && /* @__PURE__ */ e.createElement("div", { className: K.editor }, /* @__PURE__ */ e.createElement(d, {
 		size: "sm",
-		value: A,
-		onChange: (e) => w({ maskTab: e === "adjust" ? "adjust" : "coverage" }),
-		options: Le
-	}), A === "coverage" ? /* @__PURE__ */ e.createElement("div", { className: G.section }, /* @__PURE__ */ e.createElement("div", { className: G.list }, N.components.map((t) => /* @__PURE__ */ e.createElement("div", {
+		value: P,
+		onChange: (e) => T({ maskTab: e === "adjust" ? "adjust" : "coverage" }),
+		options: Re
+	}), P === "coverage" ? /* @__PURE__ */ e.createElement("div", { className: K.section }, /* @__PURE__ */ e.createElement("div", { className: K.list }, L.components.map((t) => /* @__PURE__ */ e.createElement("div", {
 		key: t.id,
-		onClick: () => be(N, t),
-		className: G.row + Ie(t.id === k)
+		onClick: () => we(L, t),
+		className: K.row + Le(t.id === ne)
 	}, /* @__PURE__ */ e.createElement("button", {
 		type: "button",
 		onClick: (e) => {
-			e.stopPropagation(), re(N.id, t.id), d("Component Mode");
+			e.stopPropagation(), ie(L.id, t.id), _("Component Mode");
 		},
-		title: Fe[t.mode],
-		className: `${G.mode} ${Pe[t.mode]}`
-	}, Ne[t.mode]), /* @__PURE__ */ e.createElement("span", { className: G.icon }, je(q(t), _)), /* @__PURE__ */ e.createElement("span", {
-		className: G.name,
-		title: t.kind === "extension" && !J(_, q(t)) ? q(t) : void 0
-	}, Me(q(t), _, y)), /* @__PURE__ */ e.createElement("button", {
+		title: Ie[t.mode],
+		className: `${K.mode} ${Fe[t.mode]}`
+	}, Pe[t.mode]), /* @__PURE__ */ e.createElement("span", { className: K.icon }, Me(q(t), w)), /* @__PURE__ */ e.createElement("span", {
+		className: K.name,
+		title: t.kind === "extension" && !J(w, q(t)) ? q(t) : void 0
+	}, Ne(q(t), w, E)), /* @__PURE__ */ e.createElement("button", {
 		type: "button",
 		onClick: (e) => {
-			e.stopPropagation(), I(N.id, t.id, { invert: !t.invert }), d("Component Invert");
+			e.stopPropagation(), F(L.id, t.id, { invert: !t.invert }), _("Component Invert");
 		},
 		title: "Invert this component",
-		className: G.invert + Ie(t.invert)
+		"aria-label": "Invert this component",
+		"aria-pressed": t.invert,
+		className: K.invert + Le(t.invert)
 	}, "⊘"), /* @__PURE__ */ e.createElement("button", {
 		type: "button",
 		onClick: (e) => {
-			e.stopPropagation(), ne(N.id, t.id), d("Delete Component");
+			e.stopPropagation(), re(L.id, t.id), _("Delete Component");
 		},
 		title: "Delete component",
 		"aria-label": "Delete component",
-		className: G.remove
+		className: K.remove
 	}, "×")))), /* @__PURE__ */ e.createElement(s, {
 		size: "sm",
 		full: !0,
-		onClick: fe(de)
-	}, "+ Add Component ▾"), P && /* @__PURE__ */ e.createElement(We, {
-		key: P.id,
-		maskId: N.id,
-		comp: P
-	})) : /* @__PURE__ */ e.createElement("div", { className: G.section }, /* @__PURE__ */ e.createElement("div", { className: G.head }, /* @__PURE__ */ e.createElement("span", { className: G.caption }, "Amount"), /* @__PURE__ */ e.createElement(s, {
-		variant: "ghost",
-		size: "sm",
-		onClick: ge,
-		title: "Reset this mask's adjustments"
-	}, "Reset")), /* @__PURE__ */ e.createElement(r, {
+		onClick: he(H)
+	}, "+ Add Component ▾"), R && /* @__PURE__ */ e.createElement(Ge, {
+		key: R.id,
+		maskId: L.id,
+		comp: R
+	})) : /* @__PURE__ */ e.createElement("div", { className: K.section }, /* @__PURE__ */ e.createElement(f, {
+		title: "Amount",
+		right: /* @__PURE__ */ e.createElement(s, {
+			variant: "ghost",
+			size: "sm",
+			onClick: xe,
+			title: "Reset this mask's adjustments"
+		}, "Reset")
+	}, /* @__PURE__ */ e.createElement(r, {
 		label: "Opacity",
-		value: N.opacity,
+		value: L.opacity,
 		min: 0,
 		max: 100,
 		step: 1,
 		defaultValue: 100,
-		onChange: (e) => f(N.id, { opacity: e }),
-		onCommit: () => void d("Mask Amount")
-	}), /* @__PURE__ */ e.createElement(i, {
-		key: N.id,
-		maskId: N.id
-	}, U.filter((e) => !me(e)).map((t) => /* @__PURE__ */ e.createElement(Re, {
+		onChange: (e) => v(L.id, { opacity: e }),
+		onCommit: () => void _("Mask Amount")
+	})), /* @__PURE__ */ e.createElement(i, {
+		key: L.id,
+		maskId: L.id
+	}, ye.filter((e) => !W(e)).map((t) => /* @__PURE__ */ e.createElement(ze, {
 		key: t.id,
 		def: t,
-		onRemove: () => ve(t.id)
-	}))), U.filter(me).map((t) => /* @__PURE__ */ e.createElement("div", {
-		key: t.id,
-		className: `${G.card} ${G.note}`
-	}, /* @__PURE__ */ e.createElement("span", { className: G.noteText }, t.title, " ", /* @__PURE__ */ e.createElement("span", { className: G.dim }, "(needs ", Ce, ")")), /* @__PURE__ */ e.createElement("button", {
+		onRemove: () => G(t.id)
+	}))), ye.filter(W).map((t) => /* @__PURE__ */ e.createElement(c, { key: t.id }, /* @__PURE__ */ e.createElement("div", { className: K.note }, /* @__PURE__ */ e.createElement("span", { className: K.noteText }, t.title, " ", /* @__PURE__ */ e.createElement("span", { className: K.dim }, "(needs ", p, ")")), /* @__PURE__ */ e.createElement("button", {
 		type: "button",
-		onClick: () => ve(t.id),
+		onClick: () => G(t.id),
 		title: `Remove ${t.title} (resets its values)`,
-		className: G.remove
-	}, "×"))), he.map((t) => /* @__PURE__ */ e.createElement("div", {
-		key: t,
-		className: `${G.card} ${G.note}`
-	}, /* @__PURE__ */ e.createElement("span", { className: G.noteText }, t, " ", /* @__PURE__ */ e.createElement("span", { className: G.dim }, "(not installed)")), /* @__PURE__ */ e.createElement("button", {
+		className: K.remove
+	}, "×")))), be.map((t) => /* @__PURE__ */ e.createElement(c, { key: t }, /* @__PURE__ */ e.createElement("div", { className: K.note }, /* @__PURE__ */ e.createElement("span", { className: K.noteText }, t, " ", /* @__PURE__ */ e.createElement("span", { className: K.dim }, "(not installed)")), /* @__PURE__ */ e.createElement("button", {
 		type: "button",
-		onClick: () => ve(t),
+		onClick: () => G(t),
 		title: `Remove ${t}`,
-		className: G.remove
-	}, "×"))), ye.length > 0 && /* @__PURE__ */ e.createElement("div", { className: G.panels }, /* @__PURE__ */ e.createElement("span", { className: G.hint }, "Adjust:"), ye.map((t) => /* @__PURE__ */ e.createElement(s, {
+		className: K.remove
+	}, "×")))), Ce.length > 0 && /* @__PURE__ */ e.createElement("div", { className: K.panels }, /* @__PURE__ */ e.createElement("span", { className: K.hint }, "Adjust:"), Ce.map((t) => /* @__PURE__ */ e.createElement(s, {
 		key: t.id,
 		size: "sm",
-		onClick: () => _e(t),
-		disabled: me(t),
-		title: me(t) ? `${t.title} in a mask needs the current processing: use ${Ce} on this photo first` : void 0
+		onClick: () => Se(t),
+		disabled: W(t),
+		title: W(t) ? `${t.title} in a mask needs the current processing: use ${p} on this photo first` : void 0
 	}, "+ ", t.title)))))));
 }
-function Be(e, t, n) {
+function Ve(e, t, n) {
 	return [
-		...we.map((t) => ({
+		...Te.map((t) => ({
 			label: t.label,
-			icon: Ee[t.type],
+			icon: De[t.type],
 			onClick: () => e(t.type)
 		})),
 		"separator",
-		...Te.map((t) => ({
+		...Ee.map((t) => ({
 			label: t.label,
-			icon: Ee[t.kind],
+			icon: De[t.kind],
 			onClick: () => e(t.kind)
 		})),
 		...t.length === 0 ? [] : ["separator", ...t.map((t) => ({
 			label: t.label,
-			icon: t.icon ?? Oe,
+			icon: t.icon ?? ke,
 			onClick: () => e(t.type),
 			disabled: n !== void 0,
 			title: n
 		}))]
 	];
 }
-var Ve = null;
-function He() {
-	if (Ve) return Ve;
+var He = null;
+function Ue() {
+	if (He) return He;
 	class t extends e.Component {
 		state = { failed: !1 };
 		static getDerivedStateFromError() {
@@ -1402,80 +1365,75 @@ function He() {
 			return this.state.failed ? null : this.props.children;
 		}
 	}
-	return Ve = t, t;
+	return He = t, t;
 }
-function Ue({ maskId: n, comp: r, kind: i }) {
+function We({ maskId: n, comp: r, kind: i }) {
 	let a = t.stores.useDevelopStore((e) => e.commitEdit), o = i.Controls;
 	if (!o || !r.extension) return null;
-	let s = He();
-	return /* @__PURE__ */ e.createElement("div", { className: G.controls }, /* @__PURE__ */ e.createElement(s, { label: i.label }, /* @__PURE__ */ e.createElement(o, {
+	let s = Ue(), { Stack: c } = t.ui;
+	return /* @__PURE__ */ e.createElement("div", { className: K.controls }, /* @__PURE__ */ e.createElement(c, { gap: 4 }, /* @__PURE__ */ e.createElement(s, { label: i.label }, /* @__PURE__ */ e.createElement(o, {
 		values: r.extension.values,
 		setValues: (e) => R(n, r.id, e),
 		commit: (e) => void a(e)
-	})));
+	}))));
 }
 var Y = (e) => Math.round(e * 100);
-function X({ label: t, title: n, value: r, onChange: i, onCommit: a }) {
-	return /* @__PURE__ */ e.createElement("label", {
-		className: G.field,
-		title: n
-	}, /* @__PURE__ */ e.createElement("span", { className: G.fieldLabel }, t), /* @__PURE__ */ e.createElement("input", {
-		type: "number",
-		value: r,
-		"aria-label": n,
-		onChange: (e) => {
-			e.target.value !== "" && i(Number(e.target.value));
-		},
-		onBlur: a,
-		className: G.fieldInput
+function X({ label: n, title: r, value: i, onChange: a, onCommit: o }) {
+	let { Field: s, NumberInput: c } = t.ui;
+	return /* @__PURE__ */ e.createElement(s, { label: n }, /* @__PURE__ */ e.createElement(c, {
+		value: i,
+		onChange: a,
+		onBlur: o,
+		title: r,
+		"aria-label": r
 	}));
 }
-function We({ maskId: n, comp: r }) {
-	let { Slider: i } = t.components, { Button: a } = t.ui, o = t.stores.useDevelopStore((e) => e.commitEdit), { maskColorPicking: s } = te(), c = oe(), l = t.accessibility.useKeyboardCanvasEditing(), u = () => void o("Mask Geometry");
+function Ge({ maskId: n, comp: r }) {
+	let { Slider: i, PickerIcon: a } = t.components, { Button: o, Row: s, Section: c, Stack: l } = t.ui, u = t.stores.useDevelopStore((e) => e.commitEdit), { maskColorPicking: d } = ee(), f = se(), p = t.accessibility.useKeyboardCanvasEditing(), m = () => void u("Mask Geometry");
 	if (r.kind === "extension" && r.extension) {
-		let t = J(c, r.extension.type);
-		return t ? /* @__PURE__ */ e.createElement(Ue, {
+		let t = J(f, r.extension.type);
+		return t ? /* @__PURE__ */ e.createElement(We, {
 			maskId: n,
 			comp: r,
 			kind: t
 		}) : null;
 	}
 	if (r.kind === "radial" && r.radial) {
-		let t = r.radial, a = (e) => I(n, r.id, { radial: {
+		let t = r.radial, a = (e) => F(n, r.id, { radial: {
 			...t,
 			...e
 		} });
-		return /* @__PURE__ */ e.createElement("div", { className: G.controls }, l && /* @__PURE__ */ e.createElement(e.Fragment, null, /* @__PURE__ */ e.createElement("span", { className: G.caption }, "Geometry"), /* @__PURE__ */ e.createElement("div", { className: G.fields }, /* @__PURE__ */ e.createElement(X, {
+		return /* @__PURE__ */ e.createElement("div", { className: K.controls }, /* @__PURE__ */ e.createElement(l, { gap: 8 }, p && /* @__PURE__ */ e.createElement(c, { title: "Geometry" }, /* @__PURE__ */ e.createElement("div", { className: K.fields }, /* @__PURE__ */ e.createElement(X, {
 			label: "X",
 			title: "Centre X (%)",
 			value: Y(t.cx),
 			onChange: (e) => a({ cx: e / 100 }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "Y",
 			title: "Centre Y (%)",
 			value: Y(t.cy),
 			onChange: (e) => a({ cy: e / 100 }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "W",
 			title: "Radius X (%)",
 			value: Y(t.rx),
 			onChange: (e) => a({ rx: Math.max(0, e / 100) }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "H",
 			title: "Radius Y (%)",
 			value: Y(t.ry),
 			onChange: (e) => a({ ry: Math.max(0, e / 100) }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "∠",
 			title: "Angle (degrees)",
 			value: Math.round(t.angle * 180 / Math.PI),
 			onChange: (e) => a({ angle: e * Math.PI / 180 }),
-			onCommit: u
-		}))), /* @__PURE__ */ e.createElement(i, {
+			onCommit: m
+		}))), /* @__PURE__ */ e.createElement(l, { gap: 2 }, /* @__PURE__ */ e.createElement(i, {
 			label: "Feather",
 			value: Math.round(t.feather * 100),
 			min: 0,
@@ -1483,47 +1441,47 @@ function We({ maskId: n, comp: r }) {
 			step: 1,
 			defaultValue: 50,
 			onChange: (e) => a({ feather: e / 100 }),
-			onCommit: () => void o("Mask Feather")
-		}));
+			onCommit: () => void u("Mask Feather")
+		}))));
 	}
 	if (r.kind === "linear" && r.linear) {
-		if (!l) return null;
-		let t = r.linear, i = (e) => I(n, r.id, { linear: {
+		if (!p) return null;
+		let t = r.linear, i = (e) => F(n, r.id, { linear: {
 			...t,
 			...e
 		} });
-		return /* @__PURE__ */ e.createElement("div", { className: G.controls }, /* @__PURE__ */ e.createElement("span", { className: G.caption }, "Geometry"), /* @__PURE__ */ e.createElement("div", { className: G.fields }, /* @__PURE__ */ e.createElement(X, {
+		return /* @__PURE__ */ e.createElement("div", { className: K.controls }, /* @__PURE__ */ e.createElement(c, { title: "Geometry" }, /* @__PURE__ */ e.createElement("div", { className: K.fields }, /* @__PURE__ */ e.createElement(X, {
 			label: "X1",
 			title: "Start X (%)",
 			value: Y(t.x0),
 			onChange: (e) => i({ x0: e / 100 }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "Y1",
 			title: "Start Y (%)",
 			value: Y(t.y0),
 			onChange: (e) => i({ y0: e / 100 }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "X2",
 			title: "End X (%)",
 			value: Y(t.x1),
 			onChange: (e) => i({ x1: e / 100 }),
-			onCommit: u
+			onCommit: m
 		}), /* @__PURE__ */ e.createElement(X, {
 			label: "Y2",
 			title: "End Y (%)",
 			value: Y(t.y1),
 			onChange: (e) => i({ y1: e / 100 }),
-			onCommit: u
-		})));
+			onCommit: m
+		}))));
 	}
 	if (r.kind === "lumRange" && r.lumRange) {
-		let t = r.lumRange, a = (e) => I(n, r.id, { lumRange: {
+		let t = r.lumRange, a = (e) => F(n, r.id, { lumRange: {
 			...t,
 			...e
-		} }), s = () => void o("Lum Range");
-		return /* @__PURE__ */ e.createElement("div", { className: G.ranges }, /* @__PURE__ */ e.createElement("span", { className: G.caption }, "Luminance range"), /* @__PURE__ */ e.createElement(i, {
+		} }), o = () => void u("Lum Range");
+		return /* @__PURE__ */ e.createElement("div", { className: K.ranges }, /* @__PURE__ */ e.createElement(c, { title: "Luminance range" }, /* @__PURE__ */ e.createElement(l, { gap: 2 }, /* @__PURE__ */ e.createElement(i, {
 			label: "Low",
 			value: Y(t.lo),
 			min: 0,
@@ -1531,7 +1489,7 @@ function We({ maskId: n, comp: r }) {
 			step: 1,
 			defaultValue: 0,
 			onChange: (e) => a({ lo: Math.min(e / 100, t.hi) }),
-			onCommit: s
+			onCommit: o
 		}), /* @__PURE__ */ e.createElement(i, {
 			label: "High",
 			value: Y(t.hi),
@@ -1540,7 +1498,7 @@ function We({ maskId: n, comp: r }) {
 			step: 1,
 			defaultValue: 100,
 			onChange: (e) => a({ hi: Math.max(e / 100, t.lo) }),
-			onCommit: s
+			onCommit: o
 		}), /* @__PURE__ */ e.createElement(i, {
 			label: "Low Falloff",
 			value: Y(t.loFeather),
@@ -1549,7 +1507,7 @@ function We({ maskId: n, comp: r }) {
 			step: 1,
 			defaultValue: 10,
 			onChange: (e) => a({ loFeather: e / 100 }),
-			onCommit: s
+			onCommit: o
 		}), /* @__PURE__ */ e.createElement(i, {
 			label: "High Falloff",
 			value: Y(t.hiFeather),
@@ -1558,34 +1516,45 @@ function We({ maskId: n, comp: r }) {
 			step: 1,
 			defaultValue: 10,
 			onChange: (e) => a({ hiFeather: e / 100 }),
-			onCommit: s
-		}));
+			onCommit: o
+		}))));
 	}
 	if (r.kind === "colorRange" && r.colorRange) {
-		let t = r.colorRange, c = (e) => I(n, r.id, { colorRange: {
+		let t = r.colorRange, f = (e) => F(n, r.id, { colorRange: {
 			...t,
 			...e
-		} }), l = () => void o("Colour Range"), u = (e) => Math.round((e <= .0031308 ? e * 12.92 : 1.055 * e ** (1 / 2.4) - .055) * 255), d = `rgb(${u(t.r)}, ${u(t.g)}, ${u(t.b)})`;
-		return /* @__PURE__ */ e.createElement("div", { className: G.ranges }, /* @__PURE__ */ e.createElement("div", { className: G.head }, /* @__PURE__ */ e.createElement("span", { className: G.caption }, "Colour range"), /* @__PURE__ */ e.createElement(a, {
-			size: "sm",
-			active: s,
-			onClick: () => w({
-				activeTool: "mask",
-				maskColorPicking: !s
-			}),
-			title: "Pick a target colour from the image"
-		}, /* @__PURE__ */ e.createElement("span", {
-			className: G.swatch,
-			style: { backgroundColor: d }
-		}), "Pick")), /* @__PURE__ */ e.createElement(i, {
+		} }), p = () => void u("Colour Range"), m = (e) => Math.round((e <= .0031308 ? e * 12.92 : 1.055 * e ** (1 / 2.4) - .055) * 255), h = `rgb(${m(t.r)}, ${m(t.g)}, ${m(t.b)})`;
+		return /* @__PURE__ */ e.createElement("div", { className: K.ranges }, /* @__PURE__ */ e.createElement(c, {
+			title: "Colour range",
+			right: /* @__PURE__ */ e.createElement(o, {
+				size: "sm",
+				active: d,
+				"aria-pressed": d,
+				onClick: () => T(d ? {
+					activeTool: "none",
+					maskColorPicking: !1
+				} : {
+					activeTool: "mask",
+					maskToolType: "colorRange",
+					maskColorPicking: !0
+				}),
+				title: "Pick a target colour from the image"
+			}, /* @__PURE__ */ e.createElement(s, {
+				gap: 4,
+				align: "center"
+			}, /* @__PURE__ */ e.createElement(a, { size: 12 }), /* @__PURE__ */ e.createElement("span", {
+				className: K.swatch,
+				style: { backgroundColor: h }
+			}), "Pick"))
+		}, /* @__PURE__ */ e.createElement(l, { gap: 2 }, /* @__PURE__ */ e.createElement(i, {
 			label: "Hue Range",
 			value: Y(t.hueRange),
 			min: 0,
 			max: 100,
 			step: 1,
 			defaultValue: 15,
-			onChange: (e) => c({ hueRange: e / 100 }),
-			onCommit: l
+			onChange: (e) => f({ hueRange: e / 100 }),
+			onCommit: p
 		}), /* @__PURE__ */ e.createElement(i, {
 			label: "Sat Range",
 			value: Y(t.satRange),
@@ -1593,8 +1562,8 @@ function We({ maskId: n, comp: r }) {
 			max: 100,
 			step: 1,
 			defaultValue: 30,
-			onChange: (e) => c({ satRange: e / 100 }),
-			onCommit: l
+			onChange: (e) => f({ satRange: e / 100 }),
+			onCommit: p
 		}), /* @__PURE__ */ e.createElement(i, {
 			label: "Smoothness",
 			value: Y(t.smoothness),
@@ -1602,18 +1571,18 @@ function We({ maskId: n, comp: r }) {
 			max: 100,
 			step: 1,
 			defaultValue: 25,
-			onChange: (e) => c({ smoothness: e / 100 }),
-			onCommit: l
-		}));
+			onChange: (e) => f({ smoothness: e / 100 }),
+			onCommit: p
+		}))));
 	}
 	return null;
 }
 //#endregion
 //#region src/curve.ts
-function Ge(e) {
+function Ke(e) {
 	let t = [...e].sort((e, t) => e.x - t.x), n = t.length;
 	if (n === 0) return (e) => e;
-	if (n === 1) return () => Je(t[0].y);
+	if (n === 1) return () => Ye(t[0].y);
 	let r = t.map((e) => e.x), i = t.map((e) => e.y), a = [];
 	for (let e = 0; e < n - 1; e++) {
 		let t = r[e + 1] - r[e];
@@ -1634,23 +1603,23 @@ function Ge(e) {
 		}
 	}
 	return (e) => {
-		if (e <= r[0]) return Je(i[0]);
-		if (e >= r[n - 1]) return Je(i[n - 1]);
+		if (e <= r[0]) return Ye(i[0]);
+		if (e >= r[n - 1]) return Ye(i[n - 1]);
 		let t = 0;
 		for (; t < n - 1 && e > r[t + 1];) t++;
 		let a = r[t + 1] - r[t], s = (e - r[t]) / a, c = s * s, l = c * s, u = 2 * l - 3 * c + 1, d = l - 2 * c + s, f = -2 * l + 3 * c, p = l - c;
-		return Je(u * i[t] + d * a * o[t] + f * i[t + 1] + p * a * o[t + 1]);
+		return Ye(u * i[t] + d * a * o[t] + f * i[t + 1] + p * a * o[t + 1]);
 	};
 }
-function Ke(e, t, n = 0) {
-	let r = Ge(e.rgb), i = Ge(e.red), a = Ge(e.green), o = Ge(e.blue);
+function qe(e, t, n = 0) {
+	let r = Ke(e.rgb), i = Ke(e.red), a = Ke(e.green), o = Ke(e.blue);
 	for (let e = 0; e < 256; e++) {
 		let s = r(e / 255), c = n + e * 4;
 		t[c] = Math.round(i(s) * 255), t[c + 1] = Math.round(a(s) * 255), t[c + 2] = Math.round(o(s) * 255), t[c + 3] = 255;
 	}
 	return t;
 }
-function qe(e) {
+function Je(e) {
 	return [
 		"rgb",
 		"red",
@@ -1661,15 +1630,15 @@ function qe(e) {
 		return n.length === 2 && n[0].x === 0 && n[0].y === 0 && n[1].x === 1 && n[1].y === 1;
 	});
 }
-function Je(e) {
+function Ye(e) {
 	return e < 0 ? 0 : e > 1 ? 1 : e;
 }
 //#endregion
 //#region src/stages.ts
-var Ye = "safelight.masks.coverage", Xe = "// Coverage of one component (0..1), before add/subtract combine. px is the\n// current pixel's working (scene-linear) colour and pxL its luma — used by the\n// parametric range masks (luminance / colour).\nfloat compCoverage(int i, vec2 uv, vec3 px, float pxL) {\n  int type = uCompType[i];\n  vec4 gA = uCompGeoA[i];\n  vec4 gB = uCompGeoB[i];\n  float m = 0.0;\n  if (type == 0) {\n    // Linear gradient: ramp 0->1 projected onto the drag direction.\n    vec2 p0 = gA.xy;\n    vec2 p1 = gA.zw;\n    vec2 dir = p1 - p0;\n    float len2 = max(dot(dir, dir), 1e-6);\n    m = clamp(dot(uv - p0, dir) / len2, 0.0, 1.0);\n  } else if (type == 1) {\n    // Radial: 1 inside, feathered to 0 at the edge, in screen-proportional space.\n    vec2 ctr = gA.xy;\n    vec2 rad = max(gA.zw, vec2(1e-4));\n    float feather = gB.x;\n    float ang = gB.y;\n    vec2 q = vec2((uv.x - ctr.x) * uImageAspect, uv.y - ctr.y);\n    float ca = cos(ang);\n    float sa = sin(ang);\n    vec2 qr = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);\n    vec2 radS = vec2(rad.x * uImageAspect, rad.y);\n    float d = length(qr / radS);\n    m = 1.0 - smoothstep(1.0 - feather, 1.0, d);\n  } else if (type == 3) {\n    // Luminance range: 1 inside [lo,hi], soft ramps of width loF/hiF at the ends.\n    float lo = gA.x;\n    float hi = gA.y;\n    float loF = max(gA.z, 1e-4);\n    float hiF = max(gA.w, 1e-4);\n    float lower = smoothstep(lo - loF, lo, pxL);\n    float upper = 1.0 - smoothstep(hi, hi + hiF, pxL);\n    m = lower * upper;\n  } else if (type == 4) {\n    // Colour range: closeness to a target colour, measured in hue + chroma.\n    vec3 tgt = gA.xyz;\n    float hueRange = max(gA.w, 1e-3);\n    float satRange = max(gB.x, 1e-3);\n    float smth = gB.y;\n    // Compare in a tone-normalized chroma space so exposure differences along\n    // the same hue don't break the match. Direction of the colour vector ~ hue,\n    // its length relative to luma ~ saturation.\n    float tL = max(luma(tgt), 1e-4);\n    vec3 pd = px - vec3(pxL);\n    vec3 td = tgt - vec3(tL);\n    float pLen = length(pd);\n    float tLen = length(td);\n    float hueDist = 1.0 - (dot(pd, td) / max(pLen * tLen, 1e-4)); // 0 = same hue\n    float satDist = abs(pLen / max(pxL, 1e-3) - tLen / tL);       // chroma mismatch\n    float hueM = 1.0 - smoothstep(hueRange, hueRange + smth + 1e-3, hueDist);\n    float satM = 1.0 - smoothstep(satRange, satRange + smth + 1e-3, satDist);\n    // Near-neutral target/pixel have no meaningful hue — fall back to chroma only.\n    float chromaW = smoothstep(0.01, 0.05, tLen);\n    m = mix(satM, hueM * satM, chromaW);\n  }", Ze = " else if (type == 5) {\n    int ch = uCompBrushCh[i];\n    vec4 r = textureLod(uMaskRasters, uv, 0.0);\n    m = ch < 0 || textureSize(uMaskRasters, 0).x < 2 ? 0.0 : (ch == 0 ? r.r : (ch == 1 ? r.g : (ch == 2 ? r.b : r.a)));\n  }", Qe = " else {\n    // Brush: prebaked coverage from the atlas channel. ch < 0 marks a brush with\n    // no atlas slot (beyond the 4 the RGBA atlas holds) — it contributes nothing\n    // rather than borrowing channel 0's coverage.\n    vec4 cov = texture(uMaskTex, uv);\n    int ch = uCompBrushCh[i];\n    m = ch < 0 ? 0.0 : (ch == 0 ? cov.r : (ch == 1 ? cov.g : (ch == 2 ? cov.b : cov.a)));\n  }\n  if (uCompInvert[i] == 1) m = 1.0 - m;\n  return clamp(m, 0.0, 1.0);\n}", $e = (e) => Xe + (e >= 3 ? Ze : "") + Qe, et = 4;
-function tt(e) {
+var Xe = "safelight.masks.coverage", Ze = "// Coverage of one component (0..1), before add/subtract combine. px is the\n// current pixel's working (scene-linear) colour and pxL its luma — used by the\n// parametric range masks (luminance / colour).\nfloat compCoverage(int i, vec2 uv, vec3 px, float pxL) {\n  int type = uCompType[i];\n  vec4 gA = uCompGeoA[i];\n  vec4 gB = uCompGeoB[i];\n  float m = 0.0;\n  if (type == 0) {\n    // Linear gradient: ramp 0->1 projected onto the drag direction.\n    vec2 p0 = gA.xy;\n    vec2 p1 = gA.zw;\n    vec2 dir = p1 - p0;\n    float len2 = max(dot(dir, dir), 1e-6);\n    m = clamp(dot(uv - p0, dir) / len2, 0.0, 1.0);\n  } else if (type == 1) {\n    // Radial: 1 inside, feathered to 0 at the edge, in screen-proportional space.\n    vec2 ctr = gA.xy;\n    vec2 rad = max(gA.zw, vec2(1e-4));\n    float feather = gB.x;\n    float ang = gB.y;\n    vec2 q = vec2((uv.x - ctr.x) * uImageAspect, uv.y - ctr.y);\n    float ca = cos(ang);\n    float sa = sin(ang);\n    vec2 qr = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);\n    vec2 radS = vec2(rad.x * uImageAspect, rad.y);\n    float d = length(qr / radS);\n    m = 1.0 - smoothstep(1.0 - feather, 1.0, d);\n  } else if (type == 3) {\n    // Luminance range: 1 inside [lo,hi], soft ramps of width loF/hiF at the ends.\n    float lo = gA.x;\n    float hi = gA.y;\n    float loF = max(gA.z, 1e-4);\n    float hiF = max(gA.w, 1e-4);\n    float lower = smoothstep(lo - loF, lo, pxL);\n    float upper = 1.0 - smoothstep(hi, hi + hiF, pxL);\n    m = lower * upper;\n  } else if (type == 4) {\n    // Colour range: closeness to a target colour, measured in hue + chroma.\n    vec3 tgt = gA.xyz;\n    float hueRange = max(gA.w, 1e-3);\n    float satRange = max(gB.x, 1e-3);\n    float smth = gB.y;\n    // Compare in a tone-normalized chroma space so exposure differences along\n    // the same hue don't break the match. Direction of the colour vector ~ hue,\n    // its length relative to luma ~ saturation.\n    float tL = max(luma(tgt), 1e-4);\n    vec3 pd = px - vec3(pxL);\n    vec3 td = tgt - vec3(tL);\n    float pLen = length(pd);\n    float tLen = length(td);\n    float hueDist = 1.0 - (dot(pd, td) / max(pLen * tLen, 1e-4)); // 0 = same hue\n    float satDist = abs(pLen / max(pxL, 1e-3) - tLen / tL);       // chroma mismatch\n    float hueM = 1.0 - smoothstep(hueRange, hueRange + smth + 1e-3, hueDist);\n    float satM = 1.0 - smoothstep(satRange, satRange + smth + 1e-3, satDist);\n    // Near-neutral target/pixel have no meaningful hue — fall back to chroma only.\n    float chromaW = smoothstep(0.01, 0.05, tLen);\n    m = mix(satM, hueM * satM, chromaW);\n  }", Qe = " else if (type == 5) {\n    int ch = uCompBrushCh[i];\n    vec4 r = textureLod(uMaskRasters, uv, 0.0);\n    m = ch < 0 || textureSize(uMaskRasters, 0).x < 2 ? 0.0 : (ch == 0 ? r.r : (ch == 1 ? r.g : (ch == 2 ? r.b : r.a)));\n  }", $e = " else {\n    // Brush: prebaked coverage from the atlas channel. ch < 0 marks a brush with\n    // no atlas slot (beyond the 4 the RGBA atlas holds) — it contributes nothing\n    // rather than borrowing channel 0's coverage.\n    vec4 cov = texture(uMaskTex, uv);\n    int ch = uCompBrushCh[i];\n    m = ch < 0 ? 0.0 : (ch == 0 ? cov.r : (ch == 1 ? cov.g : (ch == 2 ? cov.b : cov.a)));\n  }\n  if (uCompInvert[i] == 1) m = 1.0 - m;\n  return clamp(m, 0.0, 1.0);\n}", et = (e) => Ze + (e >= 3 ? Qe : "") + $e, tt = 4;
+function nt(e) {
 	let t = {}, n = 0;
-	for (let r of e) for (let e of r.components) e.kind === "extension" && e.extension && (t[e.id] = n < et ? n : -1, n++);
+	for (let r of e) for (let e of r.components) e.kind === "extension" && e.extension && (t[e.id] = n < tt ? n : -1, n++);
 	return t;
 }
 var Z = (e, t, n) => ({
@@ -1685,7 +1654,7 @@ var Z = (e, t, n) => ({
 	size: t,
 	default: Array(n * 4).fill(0)
 }), $ = (e, t) => [...e, ...Array(t - e.length).fill(0)];
-function nt(e) {
+function rt(e) {
 	if (e.kind === "linear" && e.linear) return {
 		type: 0,
 		a: [
@@ -1768,7 +1737,7 @@ function nt(e) {
 		]
 	};
 }
-function rt(e, t) {
+function it(e, t) {
 	return e >= 3 ? {
 		type: 5,
 		ch: t ?? -1
@@ -1777,13 +1746,13 @@ function rt(e, t) {
 		ch: -1
 	};
 }
-var it = 0, at = (e) => ({
-	id: Ye,
+var at = 0, ot = (e) => ({
+	id: Xe,
 	name: "Masking",
 	phase: "scene-linear",
 	anchor: "masks",
 	glsl: "",
-	helpers: $e(e),
+	helpers: et(e),
 	uniforms: [
 		{
 			key: "uMaskCount",
@@ -1837,8 +1806,8 @@ var it = 0, at = (e) => ({
 				c: n
 			});
 		});
-		let o = tt(t), s = a.map(({ c: t }) => t.kind === "extension" ? rt(e, o[t.id]) : null), u = a.map(({ c: e }, t) => {
-			let n = nt(e), r = s[t];
+		let o = nt(t), s = a.map(({ c: t }) => t.kind === "extension" ? it(e, o[t.id]) : null), u = a.map(({ c: e }, t) => {
+			let n = rt(e), r = s[t];
 			return r ? {
 				...n,
 				type: r.type
@@ -1856,7 +1825,7 @@ var it = 0, at = (e) => ({
 			t,
 			255
 		], (e * 256 + t) * 4);
-		let p = n.map((e, t) => !e.toneCurve || qe(e.toneCurve) ? 0 : (Ke(e.toneCurve, f, t * 256 * 4), 1)), m = (e) => $(n.flatMap((t) => e(t.adj)), 64);
+		let p = n.map((e, t) => !e.toneCurve || Je(e.toneCurve) ? 0 : (qe(e.toneCurve, f, t * 256 * 4), 1)), m = (e) => $(n.flatMap((t) => e(t.adj)), 64);
 		return {
 			uMaskCount: n.length,
 			uMaskInvert: $(n.map((e) => +!!e.invert), 16),
@@ -1901,28 +1870,20 @@ var it = 0, at = (e) => ({
 				width: 256,
 				height: 16,
 				format: "rgba8",
-				version: ++it
+				version: ++at
 			},
 			...e === 1 ? {} : { uMaskHasDisplay: $(n.map((e) => +!!l(e.adj)), 16) }
 		};
 	}
-});
-//#endregion
-//#region src/viz.ts
-function ot(e, t, n, r) {
-	return t && e.some((e) => e.id === t) ? t : n && r === "coverage" && e.some((e) => e.id === n) ? n : null;
-}
-//#endregion
-//#region src/index.tsx
-var st = "core.masks", ct = "safelight.masks.styles", lt = 3, ut = [];
+}), st = "core.masks", ct = "safelight.masks.styles", lt = 3, ut = [];
 function dt(e) {
-	n(e), T(), e.registerStylesheet({
+	n(e), E(), e.registerStylesheet({
 		id: ct,
-		css: Se(e.ui.tokens)
-	}), e.registerProcessingStage(at(3)), e.registerPanel({
+		css: we(e.ui.tokens)
+	}), e.registerProcessingStage(ot(3)), e.registerPanel({
 		id: st,
 		title: "Masking",
-		component: ze,
+		component: Be,
 		defaultDock: {
 			module: "develop",
 			direction: "left",
@@ -1932,7 +1893,7 @@ function dt(e) {
 		},
 		modules: ["develop"],
 		onReset: () => {
-			w({
+			T({
 				selectedMaskId: null,
 				selectedComponentId: null,
 				hoveredMaskId: null
@@ -1941,18 +1902,18 @@ function dt(e) {
 	});
 	for (let e of ut) e();
 	let t = e.stores.useDevelopStore, r = !1, i = () => {
-		let t = C().activeTool === "mask";
-		t !== r && (r = t, e.develop.setCanvasTool(t ? xe : null), t && e.develop.prewarmStages?.());
+		let t = w().activeTool === "mask";
+		t !== r && (r = t, e.develop.setCanvasTool(t ? Se : null), t && e.develop.prewarmStages?.());
 	}, a = null, o = () => {
-		let n = C(), r = ot(t.getState().params.masks, n.hoveredMaskId, n.selectedMaskId, n.maskTab);
-		r !== a && (a = r, e.develop.showMaskCoverage(r));
+		let n = w(), { masks: r } = t.getState().params, i = de(r, n)?.maskId ?? null, o = B(r, n.hoveredMaskId, n.selectedMaskId, n.maskTab, i);
+		o !== a && (a = o, e.develop.showMaskCoverage(o));
 	};
 	ut = [
-		E(i),
-		E(o),
+		D(i),
+		D(o),
 		t.subscribe(o),
 		t.subscribe((e, t) => {
-			e.photoId !== t.photoId && w({
+			e.photoId !== t.photoId && T({
 				activeTool: "none",
 				selectedMaskId: null,
 				selectedComponentId: null,
@@ -1964,7 +1925,7 @@ function dt(e) {
 }
 function ft() {
 	for (let e of ut) e();
-	ut = [], T(), t.develop.setCanvasTool(null), t.develop.showMaskCoverage(null);
+	ut = [], E(), t.develop.setCanvasTool(null), t.develop.showMaskCoverage(null);
 }
 //#endregion
 export { lt as LINE, st as PANEL_ID, ct as STYLESHEET_ID, dt as activate, ft as deactivate };

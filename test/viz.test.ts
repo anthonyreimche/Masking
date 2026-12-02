@@ -3,7 +3,9 @@
 // pointer races) — a stale id must fall through instead of blanking the tint.
 
 import { describe, expect, it } from "vitest";
-import { coverageMaskId } from "../src/viz";
+import type { Mask, MaskComponent } from "../src/safelight";
+import { defaultMaskAdjustments } from "../src/masks";
+import { coverageMaskId, liveBrush } from "../src/viz";
 
 const masks = [{ id: "a" }, { id: "b" }];
 
@@ -26,5 +28,42 @@ describe("coverageMaskId", () => {
     expect(coverageMaskId(masks, "gone", "gone-too", "coverage")).toBeNull();
     expect(coverageMaskId(masks, null, null, "coverage")).toBeNull();
     expect(coverageMaskId([], "a", "a", "coverage")).toBeNull();
+  });
+});
+
+describe("coverageMaskId with a mask the canvas tints itself", () => {
+  it("leaves the selected mask to the canvas while its brush paints it, on either tab", () => {
+    expect(coverageMaskId(masks, null, "a", "coverage", "a")).toBeNull();
+    expect(coverageMaskId(masks, null, "a", "adjust", "a")).toBeNull();
+  });
+
+  it("still shows a hovered mask", () => {
+    expect(coverageMaskId(masks, "b", "a", "coverage", "a")).toBe("b");
+  });
+});
+
+describe("liveBrush", () => {
+  const dabs = [{ x: 0.3, y: 0.5, radius: 0.04, erase: false, feather: 0.3 }];
+  const brush = (over: Partial<MaskComponent> = {}): MaskComponent => ({
+    id: "c", kind: "brush", mode: "add", invert: false, brush: { dabs, feather: 0.3 }, ...over,
+  });
+  const maskOf = (comp: MaskComponent, invert = false): Mask => ({
+    id: "m", name: "Brush", visible: true, invert, opacity: 100, adj: defaultMaskAdjustments(), panels: [], components: [comp],
+  });
+  const painting = { activeTool: "mask", maskToolType: "brush", selectedMaskId: "m", selectedComponentId: "c" } as const;
+
+  it("is the selected brush while the mask brush is held", () => {
+    expect(liveBrush([maskOf(brush())], painting)).toEqual({ maskId: "m", dabs });
+  });
+
+  it("is none with another tool, or none held", () => {
+    expect(liveBrush([maskOf(brush())], { ...painting, maskToolType: "radial" })).toBeNull();
+    expect(liveBrush([maskOf(brush())], { ...painting, activeTool: "none" })).toBeNull();
+  });
+
+  it("is none for a brush whose dabs alone don't show the mask", () => {
+    expect(liveBrush([maskOf(brush({ mode: "subtract" }))], painting)).toBeNull();
+    expect(liveBrush([maskOf(brush({ invert: true }))], painting)).toBeNull();
+    expect(liveBrush([maskOf(brush(), true)], painting)).toBeNull();
   });
 });

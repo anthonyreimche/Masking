@@ -54,6 +54,7 @@ const FUZZY: RegisteredMaskComponentKind = {
   },
   markers: (values) => seedsOf(values).map((s) => ({ u: s.u, v: s.v, subtract: s.subtract })),
   Controls,
+  coverage: async () => null,
 };
 
 const extComp = (id: string, over: Partial<MaskComponent> = {}): MaskComponent => ({

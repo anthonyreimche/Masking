@@ -10,11 +10,11 @@
 import { MASK_TOOL } from "./MaskCanvas";
 import { MasksPanel } from "./MasksPanel";
 import { api, initRuntime } from "./rt";
-import type { Line, SafelightAPI } from "./safelight";
+import type { SafelightAPI } from "./safelight";
 import { maskTool, resetMaskTool, setMaskTool, subscribeMaskTool } from "./state";
-import { masksStage } from "./stages";
+import { type Line, masksStage } from "./stages";
 import { masksCss } from "./styles";
-import { coverageMaskId } from "./viz";
+import { coverageMaskId, liveBrush } from "./viz";
 
 export const PANEL_ID = "core.masks";
 export const STYLESHEET_ID = "safelight.masks.styles";
@@ -53,11 +53,14 @@ export function activate(host: SafelightAPI): void {
     if (next) host.develop.prewarmStages?.();
   };
   // Core tints the coverage of the mask the panel points at: hovered in the
-  // list, or selected while its editor is on Coverage.
+  // list, or selected while its editor is on Coverage, bar one the canvas
+  // tints itself while its brush paints it.
   let shown: string | null = null;
   const followCoverage = () => {
     const t = maskTool();
-    const id = coverageMaskId(develop.getState().params.masks, t.hoveredMaskId, t.selectedMaskId, t.maskTab);
+    const { masks } = develop.getState().params;
+    const live = liveBrush(masks, t)?.maskId ?? null;
+    const id = coverageMaskId(masks, t.hoveredMaskId, t.selectedMaskId, t.maskTab, live);
     if (id === shown) return;
     shown = id;
     host.develop.showMaskCoverage(id);

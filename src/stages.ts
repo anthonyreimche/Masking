@@ -15,7 +15,11 @@
 
 import { buildMaskCurveLUT, isDefaultToneCurves } from "./curve";
 import { HSL_CHANNELS, MAX_MASKS, MAX_MASK_COMPONENTS, isDefaultHSL, maskHasDisplayAdjustments } from "./masks";
-import type { Line, Mask, MaskAdjustments, MaskComponent, ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { Mask, MaskAdjustments, MaskComponent, ProcessingStageContribution, UniformDeclaration } from "./safelight";
+
+/** A release line: the process version its stage text was written for, and
+ *  the extension's major version. */
+export type Line = 1 | 2 | 3;
 
 export const STAGE_ID = "safelight.masks.coverage";
 

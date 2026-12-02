@@ -15,7 +15,8 @@ import { DEFAULT_MASK_PANELS, MAX_MASKS, defaultColorRange, defaultLumRange, def
 
 export interface MaskTool {
   activeTool: "none" | "mask";
-  /** A drawn kind, or an extension kind's type ("{extensionId}.{name}"). */
+  /** A drawn kind, an extension kind's type ("{extensionId}.{name}"), or
+   *  "colorRange" while Pick holds the canvas with nothing to draw. */
   maskToolType: MaskType | string;
   /** Whether the next created component adds or subtracts. */
   maskCompMode: MaskComponentMode;
@@ -244,8 +245,8 @@ export function addExtensionComponent(
   return { maskId: mask.id, compId: comp.id };
 }
 
-/** Merge `patch` into an extension component's values; its type stays. */
-export function updateExtensionValues(maskId: string, compId: string, patch: Record<string, unknown>): void {
+/** Merge `patch` into an extension component's values (the registering kind's own, opaque to Masking); its type stays. */
+export function updateExtensionValues(maskId: string, compId: string, patch: Partial<MaskComponentExtension["values"]>): void {
   mapComponents(maskId, (components) =>
     components.map((c) =>
       c.id === compId && c.extension ? { ...c, extension: { ...c.extension, values: { ...c.extension.values, ...patch } } } : c,

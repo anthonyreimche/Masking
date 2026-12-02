@@ -9,9 +9,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { DevelopParams, Mask, MaskComponent } from "../src/safelight";
-import { DEFAULT_CROP, DEFAULT_TRANSFORM } from "../src/defaults";
 import { DEFAULT_MASK_PANELS, defaultMaskAdjustments } from "../src/masks";
 import { masksStage, rasterChannels } from "../src/stages";
+import { DERIVE_CTX, PARAMS } from "./support/fake-api";
 
 const fuzzy = (id: string, over: Partial<MaskComponent> = {}): MaskComponent => ({
   id,
@@ -41,16 +41,10 @@ const mask = (id: string, components: MaskComponent[]): Mask => ({
   components,
 });
 
-const params = (masks: Mask[]): DevelopParams => ({
-  crop: { ...DEFAULT_CROP },
-  straighten: 0,
-  transform: { ...DEFAULT_TRANSFORM },
-  masks,
-  processVersion: 3,
-});
+const params = (masks: Mask[]): DevelopParams => ({ ...PARAMS, masks });
 
 const derived = (line: 1 | 2 | 3, masks: Mask[]) => {
-  const values = masksStage(line).derive?.(params(masks)) ?? {};
+  const values = masksStage(line).derive?.(params(masks), DERIVE_CTX) ?? {};
   const ints = (key: string) => values[key] as number[];
   return { type: ints("uCompType"), ch: ints("uCompBrushCh"), invert: ints("uCompInvert") };
 };

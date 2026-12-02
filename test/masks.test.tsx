@@ -4,15 +4,18 @@
 // and the shortcuts and Escape core hands the tool.
 
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { LINE, PANEL_ID, STYLESHEET_ID, activate, deactivate } from "../src/index";
 import { React } from "../src/rt";
-import type { DevelopParams, Line, Mask, MaskComponent, MaskPanelEntry, ProcessingStageContribution } from "../src/safelight";
+import type { DevelopParams, Mask, MaskComponent, MaskPanelEntry, ProcessingStageContribution } from "../src/safelight";
 import { DEFAULT_MASK_PANELS, MAX_MASKS, defaultColorRange, defaultLumRange, defaultMaskAdjustments } from "../src/masks";
 import { MasksPanel } from "../src/MasksPanel";
 import { MASK_TOOL, MaskCanvas } from "../src/MaskCanvas";
-import { STAGE_ID, masksStage } from "../src/stages";
+import { type Line, STAGE_ID, masksStage } from "../src/stages";
 import { maskTool, setMaskTool } from "../src/state";
 import { cls } from "../src/styles";
 import { ScopedMask, fakeApi, type Rig } from "./support/fake-api";
@@ -120,8 +123,7 @@ describe("activate", () => {
 
   it("arms the tool on a Safelight too old to take the hint", () => {
     deactivate();
-    rig = fakeApi();
-    delete rig.api.develop.prewarmStages;
+    rig = fakeApi({ prewarmApi: false });
     activate(rig.api);
     act(() => setMaskTool({ activeTool: "mask" }));
     expect(rig.held()).toBe(MASK_TOOL);
@@ -218,6 +220,12 @@ describe("the panel", () => {
     expect(rig.stylesheets.map((s) => s.css).join("\n")).not.toMatch(/position: fixed; inset: 0/);
   });
 
+  it("keeps no mask-row look of its own, and tints a selected component row as core's list rows are", () => {
+    for (const gone of ["eye", "hidden", "off", "reveal", "muted"]) expect(Object.keys(cls)).not.toContain(gone);
+    const css = rig.stylesheets.map((s) => s.css).join("\n");
+    expect(css).toContain(`:where(.${cls.row}.${cls.on}) { background-color: var(--sl-row-selected);`);
+  });
+
   it("arms a geometric tool for a new mask from Create Mask", () => {
     setParams({ masks: [mask()] });
     setMaskTool({ selectedMaskId: "m1", maskTab: "adjust" });
@@ -233,7 +241,8 @@ describe("the panel", () => {
       maskTab: "coverage",
     });
     expect(rig.held()).toBe(MASK_TOOL);
-    expect(screen.getByText("Drag to add a radial")).toBeTruthy();
+    expect(screen.getByText("1/16 masks")).toBeTruthy();
+    expect(button("Done").getAttribute("title")).toBe("Drag on the photo to add a radial");
   });
 
   it("makes a range mask at once from Create Mask, as one step", () => {
@@ -247,6 +256,31 @@ describe("the panel", () => {
     expect(screen.getByText("Luminance range")).toBeTruthy();
   });
 
+  // A range mask has nothing to draw: the tool armed before it is let go, so
+  // the next drag neither adds to the range mask nor starts another mask.
+  for (const before of ["brush", "radial"] as const) {
+    for (const range of ["Colour Range", "Luminance Range"]) {
+      it(`lets go of the ${before} armed before Create Mask > ${range}`, () => {
+        setParams({ masks: [mask()] });
+        setMaskTool({ activeTool: "mask", maskToolType: before, selectedMaskId: "m1", maskAddTarget: "current", maskColorPicking: true });
+        const { container } = draw();
+        fireEvent.click(button("+ Create Mask ▾"));
+        fireEvent.click(item(range));
+        expect(maskTool()).toMatchObject({ activeTool: "none", maskColorPicking: false });
+        expect(rig.held()).toBeNull();
+        expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+        expect(container.querySelector("[data-brush-controls]")).toBeNull();
+        const made = masks().map((m) => m.components.map((c) => c.kind));
+        render(<MaskCanvas rect={RECT} />);
+        const surface = document.querySelector("[data-mask-canvas]") as HTMLElement;
+        fireEvent.pointerDown(surface, { pointerId: 1, button: 0, clientX: 400, clientY: 400 });
+        fireEvent.pointerMove(surface, { pointerId: 1, clientX: 600, clientY: 500 });
+        fireEvent.pointerUp(surface, { pointerId: 1 });
+        expect(masks().map((m) => m.components.map((c) => c.kind))).toEqual(made);
+      });
+    }
+  }
+
   it("can't make a mask past the cap, and says why", () => {
     setParams({ masks: Array.from({ length: MAX_MASKS }, (_, i) => mask({ id: `m${i}` })) });
     draw();
@@ -255,50 +289,89 @@ describe("the panel", () => {
     expect(screen.getByText("16/16 masks")).toBeTruthy();
   });
 
-  it("lists the masks: a click selects one on Coverage, hovering shows its coverage, the eye doesn't", () => {
+  const maskRow = (name: string) => screen.getByText(name).closest("button") as HTMLElement;
+
+  it("lists the masks as core's list rows: a click selects one on Coverage, hovering it shows its coverage, the eye doesn't", () => {
     setParams({ masks: [mask({ components: [comp(), comp({ id: "c2", kind: "brush", radial: undefined, brush: { dabs: [], feather: 0.5 } })] })] });
     setMaskTool({ maskTab: "adjust" });
-    draw();
-    const row = screen.getByText("Mask 1").closest("div") as HTMLElement;
-    expect(screen.getByText("◯ ✎")).toBeTruthy();
-    expect(screen.getByText("(2)")).toBeTruthy();
+    const { container } = draw();
+    expect(container.querySelectorAll("[data-kit=list] > [data-kit=list-row]")).toHaveLength(1);
+    const row = maskRow("Mask 1");
+    expect(row.textContent).toBe("◯✎Mask 1(2)");
+    expect(row.getAttribute("aria-current")).toBeNull();
     fireEvent.click(row);
     expect(maskTool()).toMatchObject({ selectedMaskId: "m1", selectedComponentId: "c1", maskTab: "coverage" });
+    expect(maskRow("Mask 1").getAttribute("aria-current")).toBe("true");
     fireEvent.mouseEnter(row);
     expect(maskTool().hoveredMaskId).toBe("m1");
-    // React reads entering and leaving a child from the mouseout it crosses.
-    const eye = screen.getByTitle("Hide");
-    fireEvent.mouseOut(row, { relatedTarget: eye });
+    fireEvent.mouseLeave(row);
     expect(maskTool().hoveredMaskId).toBeNull();
-    fireEvent.mouseOut(eye, { relatedTarget: row });
-    expect(maskTool().hoveredMaskId).toBe("m1");
+    fireEvent.mouseEnter(screen.getByRole("button", { name: "Hide Mask 1" }));
+    expect(maskTool().hoveredMaskId).toBeNull();
+  });
+
+  // The glyphs are of different widths, so each sits in a cell of one width
+  // and the names start level.
+  it("sets each kind glyph in a row in a cell of one width", () => {
+    setParams({
+      masks: [
+        mask({ components: [comp(), comp({ id: "c2", kind: "brush", radial: undefined, brush: { dabs: [], feather: 0.5 } })] }),
+        mask({ id: "m2", name: "Mask 2", components: [comp({ kind: "lumRange", radial: undefined, lumRange: defaultLumRange() })] }),
+      ],
+    });
+    draw();
+    const cells = (name: string) => [...maskRow(name).querySelectorAll(`.${cls.kinds} > *`)];
+    expect(cells("Mask 1").map((c) => [c.className, c.textContent])).toEqual([[cls.glyph, "◯"], [cls.glyph, "✎"]]);
+    expect(cells("Mask 2").map((c) => [c.className, c.textContent])).toEqual([[cls.glyph, "◐"]]);
+    const css = rig.stylesheets.map((s) => s.css).join("\n");
+    expect(css).toMatch(new RegExp(`:where\\(\\.${cls.glyph}\\) \\{ display: inline-block; width: [0-9.]+em; text-align: center;`));
   });
 
   it("hides, inverts and deletes a mask from its row, each as one step", () => {
     setParams({ masks: [mask(), mask({ id: "m2", name: "Mask 2" })] });
     setMaskTool({ selectedMaskId: "m2", selectedComponentId: "c1", hoveredMaskId: "m2" });
-    draw();
-    fireEvent.click(screen.getAllByTitle("Hide")[0]);
+    const { container } = draw();
+    const rows = () => [...container.querySelectorAll("[data-kit=list-row]")];
+    fireEvent.click(screen.getByRole("button", { name: "Hide Mask 1" }));
     expect(masks()[0].visible).toBe(false);
-    expect(screen.getByTitle("Show")).toBeTruthy();
-    fireEvent.click(screen.getAllByTitle("Invert whole mask")[0]);
+    expect(screen.getByRole("button", { name: "Show Mask 1" })).toBeTruthy();
+    expect(rows().map((r) => r.hasAttribute("data-dimmed"))).toEqual([true, false]);
+    const invert = screen.getAllByRole("button", { name: "Invert whole mask" })[0];
+    expect(invert.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(invert);
     expect(masks()[0].invert).toBe(true);
-    fireEvent.click(screen.getAllByRole("button", { name: "Delete mask" })[1]);
+    expect(screen.getAllByRole("button", { name: "Invert whole mask" })[0].getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Delete Mask 2" }));
     expect(masks().map((m) => m.id)).toEqual(["m1"]);
     expect(maskTool()).toMatchObject({ selectedMaskId: null, selectedComponentId: null, hoveredMaskId: null });
     expect(labels()).toEqual(["Mask Visibility", "Mask Invert", "Delete Mask"]);
   });
 
-  it("renames a mask from a double-click on its name", () => {
+  it("renames a mask in place from a double-click on its row, as one step only when the name changes", () => {
     setParams({ masks: [mask()] });
     draw();
-    fireEvent.doubleClick(screen.getByText("Mask 1"));
-    const input = screen.getByDisplayValue("Mask 1");
-    fireEvent.change(input, { target: { value: "  Sky  " } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    fireEvent.blur(input);
+    fireEvent.doubleClick(maskRow("Mask 1"));
+    const field = screen.getByRole("textbox", { name: "Name" });
+    expect(field).toHaveProperty("value", "Mask 1");
+    fireEvent.keyDown(field, { key: "Enter" });
+    expect(labels()).toEqual([]);
+    fireEvent.doubleClick(maskRow("Mask 1"));
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "  Sky  " } });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), { key: "Enter" });
     expect(masks()[0].name).toBe("Sky");
     expect(labels()).toEqual(["Rename Mask"]);
+  });
+
+  it("stops showing a mask's coverage once its rename ends, the row it was hovered on having been swapped out", () => {
+    setParams({ masks: [mask()] });
+    draw();
+    fireEvent.mouseEnter(maskRow("Mask 1"));
+    fireEvent.keyDown(maskRow("Mask 1"), { key: "F2" });
+    expect(maskTool().hoveredMaskId).toBe("m1");
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "Sky" } });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), { key: "Enter" });
+    expect(masks()[0].name).toBe("Sky");
+    expect(maskTool().hoveredMaskId).toBeNull();
   });
 
   it("deselects on a click in the panel's empty space", () => {
@@ -323,7 +396,9 @@ describe("the panel", () => {
   it("shows the brush settings while the brush is armed, the slider dragged showing the brush", () => {
     setMaskTool({ activeTool: "mask", maskToolType: "brush" });
     const { container } = draw();
-    expect(screen.getByText("Paint to add")).toBeTruthy();
+    // Core's own controls, which name the brush's shortcuts in their tooltips.
+    expect(rig.brushControlsDrawn()).toBeGreaterThan(0);
+    expect(button("Done").getAttribute("title")).toBe("Paint to add");
     const [size, feather, opacity, flow] = rig.sliders(container);
     expect([size.value, feather.value, opacity.value, flow.value]).toEqual([8, 50, 100, 100]);
     act(() => size.onChange(20));
@@ -332,9 +407,27 @@ describe("the panel", () => {
     act(() => flow.onChange(40));
     expect(maskTool()).toMatchObject({ brushFlow: 0.4, brushPreview: true });
     act(() => flow.onCommit?.());
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("switch", { name: "Erase" }));
     expect(maskTool()).toMatchObject({ brushPreview: false, brushErase: true });
     expect(rig.calls).toEqual([]);
+  });
+
+  it("says how to paint in tooltips, not in the panel", () => {
+    setMaskTool({ activeTool: "mask", maskToolType: "brush", maskCompMode: "subtract" });
+    const { container } = draw();
+    expect(button("Done").getAttribute("title")).toBe("Paint to subtract");
+    expect(container.textContent).not.toMatch(/Paint to|size ·|Alt erase/);
+    const erase = screen.getByRole("switch", { name: "Erase" });
+    expect(erase.dataset.kit).toBe("toggle");
+    expect(erase.closest("[title]")?.getAttribute("title")).toBe("Hold Alt while painting to erase");
+  });
+
+  it("tells an extension kind's click tool apart in the Done tooltip, the head naming the kind", () => {
+    rig.setKinds([{ type: "acme.dots.dot", owner: "acme.dots", name: "dot", label: "Dot", generation: 1, create: () => ({}), coverage: async () => null }]);
+    setMaskTool({ activeTool: "mask", maskToolType: "acme.dots.dot" });
+    draw();
+    expect(screen.getByText("Dot")).toBeTruthy();
+    expect(button("Done").getAttribute("title")).toBe("Click the photo to place a point");
   });
 
   it("leaves the tool with Done, dropping the selection and hover", () => {
@@ -367,8 +460,10 @@ describe("the panel", () => {
       fireEvent.click(screen.getAllByTitle("Add (union) — click to cycle")[0]);
       expect(masks()[0].components[0].mode).toBe("subtract");
       expect(screen.getByTitle("Subtract (carve) — click to cycle")).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: "Invert this component" })[1].getAttribute("aria-pressed")).toBe("false");
       fireEvent.click(screen.getAllByTitle("Invert this component")[1]);
       expect(masks()[0].components[1].invert).toBe(true);
+      expect(screen.getAllByRole("button", { name: "Invert this component" })[1].getAttribute("aria-pressed")).toBe("true");
       fireEvent.click(screen.getAllByRole("button", { name: "Delete component" })[0]);
       expect(masks()[0].components.map((c) => c.id)).toEqual(["c2"]);
       expect(maskTool().selectedComponentId).toBeNull();
@@ -414,6 +509,16 @@ describe("the panel", () => {
       expect(labels()).toEqual(["Add Component"]);
     });
 
+    it("lets go of the brush armed before Add Component > a range", () => {
+      setMaskTool({ activeTool: "mask", maskToolType: "brush", maskAddTarget: "current" });
+      const { container } = draw();
+      fireEvent.click(button("+ Add Component ▾"));
+      fireEvent.click(item("Luminance Range"));
+      expect(maskTool().activeTool).toBe("none");
+      expect(rig.held()).toBeNull();
+      expect(container.querySelector("[data-brush-controls]")).toBeNull();
+    });
+
     it("feathers a radial, its geometry typed only with keyboard canvas editing on", () => {
       const { container } = draw();
       expect(screen.queryByLabelText("Centre X (%)")).toBeNull();
@@ -423,6 +528,9 @@ describe("the panel", () => {
       expect(masks()[0].components[0].radial?.feather).toBe(0.2);
       act(() => rig.setKeyboardEditing(true));
       const x = screen.getByLabelText("Centre X (%)");
+      expect(x.dataset.kit).toBe("number-input");
+      expect(x.getAttribute("title")).toBe("Centre X (%)");
+      expect(screen.getByText("Geometry").closest("[data-kit]")?.getAttribute("data-kit")).toBe("section");
       fireEvent.change(x, { target: { value: "30" } });
       fireEvent.change(screen.getByLabelText("Radius X (%)"), { target: { value: "-5" } });
       fireEvent.change(screen.getByLabelText("Angle (degrees)"), { target: { value: "90" } });
@@ -445,11 +553,49 @@ describe("the panel", () => {
     it("turns the colour range eyedropper on with the mask tool, and off again", () => {
       setParams({ masks: [mask({ components: [comp({ kind: "colorRange", radial: undefined, colorRange: defaultColorRange() })] })] });
       draw();
-      fireEvent.click(screen.getByTitle("Pick a target colour from the image"));
+      const pick = screen.getByTitle("Pick a target colour from the image");
+      expect(pick.getAttribute("aria-pressed")).toBe("false");
+      expect(pick.querySelector("[data-kit=picker-icon]")?.getAttribute("data-size")).toBe("12");
+      fireEvent.click(pick);
       expect(maskTool()).toMatchObject({ activeTool: "mask", maskColorPicking: true });
+      expect(screen.getByTitle("Pick a target colour from the image").getAttribute("aria-pressed")).toBe("true");
       expect(rig.held()).toBe(MASK_TOOL);
       fireEvent.click(screen.getByTitle("Pick a target colour from the image"));
-      expect(maskTool().maskColorPicking).toBe(false);
+      expect(maskTool()).toMatchObject({ activeTool: "none", maskColorPicking: false });
+      expect(rig.held()).toBeNull();
+      expect(screen.queryByRole("button", { name: "Done" })).toBeNull();
+    });
+
+    // Pick holds the canvas only to pick: the drawing tool armed before it is
+    // let go, so neither the pick nor a later drag adds a component.
+    for (const before of ["brush", "radial", "linear"] as const) {
+      it(`lets go of the ${before} armed before Pick`, () => {
+        setParams({ masks: [mask({ components: [comp({ kind: "colorRange", radial: undefined, colorRange: defaultColorRange() })] })] });
+        setMaskTool({ activeTool: "mask", maskToolType: before, maskAddTarget: "current" });
+        const { container } = draw();
+        fireEvent.click(screen.getByTitle("Pick a target colour from the image"));
+        expect(container.querySelector("[data-brush-controls]")).toBeNull();
+        render(<MaskCanvas rect={RECT} />);
+        const surface = document.querySelector("[data-mask-canvas]") as HTMLElement;
+        const drag = () => {
+          fireEvent.pointerDown(surface, { pointerId: 1, button: 0, clientX: 400, clientY: 400 });
+          fireEvent.pointerMove(surface, { pointerId: 1, clientX: 600, clientY: 500 });
+          fireEvent.pointerUp(surface, { pointerId: 1 });
+        };
+        drag();
+        expect(maskTool().maskColorPicking).toBe(false);
+        drag();
+        expect(masks()[0].components.map((c) => c.kind)).toEqual(["colorRange"]);
+        expect(container.querySelector("[data-brush-controls]")).toBeNull();
+      });
+    }
+
+    it("leaves the geometry fields core's NumberInput width, so Larger text fits two digits", () => {
+      draw();
+      act(() => rig.setKeyboardEditing(true));
+      for (const name of ["Centre X (%)", "Centre Y (%)", "Radius X (%)", "Radius Y (%)", "Angle (degrees)"]) {
+        expect(screen.getByLabelText(name).style.width).toBe("56px");
+      }
     });
   });
 
@@ -472,6 +618,29 @@ describe("the panel", () => {
       ]);
       fireEvent.click(button("Adjust"));
       expect(maskTool().maskTab).toBe("adjust");
+    });
+
+    const gapOf = (container: HTMLElement) =>
+      [...container.querySelectorAll("[data-slider]")].map((el) => el.parentElement?.dataset.kit === "stack" && el.parentElement.dataset.gap);
+
+    // The brush's run is core's BrushControls.
+    it("sets each run of sliders in a Stack with a gap of 2", () => {
+      setParams({ masks: [mask({ components: [comp({ kind: "lumRange", radial: undefined, lumRange: defaultLumRange() })] })] });
+      setMaskTool({ activeTool: "none", selectedMaskId: "m1", selectedComponentId: "c1", maskTab: "coverage" });
+      expect(gapOf(draw().container)).toEqual(["2", "2", "2", "2"]);
+      cleanup();
+      setParams({ masks: [mask({ components: [comp({ kind: "colorRange", radial: undefined, colorRange: defaultColorRange() })] })] });
+      expect(gapOf(draw().container)).toEqual(["2", "2", "2"]);
+    });
+
+    it("heads its groups with the kit's Section", () => {
+      setParams({ masks: [mask({ components: [comp({ kind: "colorRange", radial: undefined, colorRange: defaultColorRange() })] })] });
+      setMaskTool({ selectedMaskId: "m1", selectedComponentId: "c1", maskTab: "coverage" });
+      draw();
+      const head = screen.getByText("Colour range").closest("[data-kit=section]");
+      expect(head?.contains(screen.getByTitle("Pick a target colour from the image"))).toBe(true);
+      fireEvent.click(button("Adjust"));
+      expect(screen.getByText("Amount").closest("[data-kit=section]")?.contains(button("Reset"))).toBe(true);
     });
 
     it("draws Reset and the sub-panels to add with the kit", () => {
@@ -519,7 +688,11 @@ describe("the panel", () => {
       fireEvent.click(button("+ Tone Curve"));
       expect(masks()[0].panels).toEqual(["core.basic", "core.curve"]);
       expect(masks()[0].toneCurve).toBeDefined();
-      fireEvent.click(screen.getByTitle("Remove Tone Curve (resets its values)"));
+      const remove = button("Remove Tone Curve");
+      expect(remove.getAttribute("title")).toBe("Remove Tone Curve (resets its values)");
+      expect([remove.dataset.kit, remove.dataset.variant, remove.dataset.size]).toEqual(["button", "ghost", "sm"]);
+      expect(remove.closest("[data-kit=section]")?.parentElement?.dataset.kit).toBe("card");
+      fireEvent.click(remove);
       expect(masks()[0].panels).toEqual(["core.basic"]);
       expect(masks()[0].toneCurve).toBeUndefined();
       expect(labels()).toEqual(["Add Mask Panel", "Remove Mask Panel"]);
@@ -575,6 +748,18 @@ describe("the panel", () => {
           "Gain in a mask needs the current processing: use Update processing on this photo first",
         );
         expect(button("+ Tone Curve")).toHaveProperty("disabled", false);
+      });
+
+      it("names core's Update processing action as core labels it", () => {
+        deactivate();
+        rig = fakeApi({ updateProcessingLabel: "Bring up to date" });
+        activate(rig.api);
+        rig.setMaskPanels([BASIC, GAIN]);
+        setParams({ processVersion: 2, masks: [mask({ panels: ["acme.gain-panel"] })] });
+        setMaskTool({ selectedMaskId: "m1", maskTab: "adjust" });
+        draw();
+        expect(screen.getByText(/needs Bring up to date/)).toBeTruthy();
+        expect(screen.queryByText(/Update processing/)).toBeNull();
       });
 
       it("shows one a photo with older processing already has as not applied, and removable", () => {
@@ -649,6 +834,43 @@ describe("the canvas tool", () => {
     expect(added.linear!.x0).toBeCloseTo(0.1);
     expect(added.linear!.x1 - added.linear!.x0).toBeCloseTo(added.linear!.y1 - added.linear!.y0);
     expect(maskTool().selectedComponentId).toBe(added.id);
+  });
+
+  // #345: the painted area showed only once the photo was drawn again, slow on
+  // a small GPU, and not at all on the Adjust tab or with clipping shown.
+  it("tints the brush's painted area on the canvas as it is painted, on either tab", () => {
+    setMaskTool({ maskToolType: "brush", brushSize: 0.04 });
+    draw();
+    down(300, 500);
+    move(400, 500);
+    expect(rig.brushTints().map((t) => t.dabs.map((d) => d.x))).toEqual([[0.3, 0.4]]);
+    up();
+    act(() => setMaskTool({ maskTab: "adjust" }));
+    expect(rig.brushTints().map((t) => t.dabs.length)).toEqual([2]);
+  });
+
+  it("leaves core's tint off the mask while its brush draws it, and puts it back once the brush is put down", () => {
+    setMaskTool({ maskToolType: "brush", brushSize: 0.04 });
+    draw();
+    down(300, 500);
+    move(400, 500);
+    up();
+    const id = masks()[0].id;
+    expect(rig.coverage.filter((c) => c !== null)).toEqual([]);
+    act(() => setMaskTool({ maskToolType: "radial" }));
+    expect(rig.brushTints()).toEqual([]);
+    expect(rig.coverage.at(-1)).toBe(id);
+  });
+
+  it("draws no tint of its own for a brush that takes away from the mask", () => {
+    setParams({ masks: [mask()] });
+    setMaskTool({ maskToolType: "brush", maskCompMode: "subtract", maskAddTarget: "current", selectedMaskId: "m1", selectedComponentId: null });
+    draw();
+    down(300, 500);
+    move(400, 500);
+    up();
+    expect(rig.brushTints()).toEqual([]);
+    expect(rig.coverage.at(-1)).toBe("m1");
   });
 
   it("paints a brush stroke into a new brush mask, with the brush's settings", () => {
@@ -778,6 +1000,14 @@ describe("the canvas tool", () => {
       expect(masks()).toEqual([]);
       expect(maskTool().selectedMaskId).toBeNull();
       expect(labels()).toEqual(["Delete Component", "Delete Component"]);
+    });
+
+    it("claims Delete only while a tool holds the canvas, as the README says", () => {
+      setParams({ masks: [mask()] });
+      act(() => setMaskTool({ activeTool: "none", selectedMaskId: "m1", selectedComponentId: "c1" }));
+      expect(rig.held()).toBeNull();
+      const readme = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "README.md"), "utf8").replace(/\s+/g, " ");
+      expect(readme).toContain("While a mask tool is on, Delete removes the selected component");
     });
 
     it("leaves every other action to core", () => {
