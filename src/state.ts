@@ -83,7 +83,23 @@ export function setMaskTool(partial: Partial<MaskTool>): void {
   for (const listener of listeners) listener();
 }
 
-export const resetMaskTool = () => setMaskTool(initial());
+// Whether Masking holds the canvas, as it last took it or let it go. Another
+// tool taking it is seen only through useCanvasToolHeld, so the panel reports
+// that with canvasTaken().
+let holding = false;
+
+export const holdsCanvas = (): boolean => holding;
+
+export const setHoldsCanvas = (on: boolean): void => {
+  holding = on;
+};
+
+export const canvasTaken = (): void => setHoldsCanvas(false);
+
+export const resetMaskTool = () => {
+  holding = false;
+  setMaskTool(initial());
+};
 
 export const subscribeMaskTool = (listener: () => void) => {
   listeners.add(listener);

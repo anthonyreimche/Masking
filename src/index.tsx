@@ -12,7 +12,7 @@ import { MasksPanel } from "./MasksPanel";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
 import { DELETE_WITHOUT_TOOL, MASK_SETTINGS } from "./settings";
-import { maskTool, resetMaskTool, setMaskTool, subscribeMaskTool } from "./state";
+import { type MaskTool, holdsCanvas, maskTool, resetMaskTool, setHoldsCanvas, setMaskTool, subscribeMaskTool } from "./state";
 import { type Line, masksStage } from "./stages";
 import { masksCss } from "./styles";
 import { coverageMaskId, liveBrush } from "./viz";
@@ -24,6 +24,10 @@ export const STYLESHEET_ID = "safelight.masks.styles";
 export const LINE = __SAFELIGHT_LINE__ as Line;
 
 let stop: (() => void)[] = [];
+
+const onlyHoverChanged = (was: MaskTool, now: MaskTool): boolean =>
+  was.hoveredMaskId !== now.hoveredMaskId &&
+  (Object.keys(now) as (keyof MaskTool)[]).every((k) => k === "hoveredMaskId" || was[k] === now[k]);
 
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
@@ -48,12 +52,15 @@ export function activate(host: SafelightAPI): void {
   // Delete is set to work with no tool on (core gives Delete to the held tool).
   // The mask, not just its component: a Delete leaves the mask selected with
   // none, and letting go then would hand the next Delete to photo removal.
-  let holding = false;
+  // A hover alone never takes the canvas back from a tool that took it.
+  let seen = maskTool();
   const followTool = () => {
     const t = maskTool();
+    const hoverOnly = onlyHoverChanged(seen, t);
+    seen = t;
     const next = t.activeTool === "mask" || (!!t.selectedMaskId && host.settings.get(DELETE_WITHOUT_TOOL, false));
-    if (next === holding) return;
-    holding = next;
+    if (next === holdsCanvas() || (next && hoverOnly)) return;
+    setHoldsCanvas(next);
     host.develop.setCanvasTool(next ? MASK_TOOL : null);
     // The stage is dormant until a photo has a mask: build it in now.
     if (next) host.develop.prewarmStages?.();

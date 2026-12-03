@@ -1,7 +1,7 @@
 {
   "name": "safelight-masking",
   "private": true,
-  "version": "3.1.3",
+  "version": "3.1.4",
   "description": "Masking extension for Safelight: local adjustments with brush, linear, radial and range masks.",
   "type": "module",
   "scripts": {

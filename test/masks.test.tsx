@@ -513,6 +513,24 @@ describe("the panel", () => {
     expect(maskTool().activeTool).toBe("none");
   });
 
+  it.each(["mask", "none"] as const)(
+    "with Delete set to work with no tool on and the tool %s, leaves the canvas to the tool that took it, and takes it back when a mask is chosen",
+    (activeTool) => {
+      setParams({ masks: [mask()] });
+      act(() => rig.setSetting(DELETE_WITHOUT_TOOL, true));
+      act(() => setMaskTool({ activeTool, selectedMaskId: "m1", selectedComponentId: "c1" }));
+      draw();
+      expect(rig.held()).toBe(MASK_TOOL);
+      act(() => rig.takeCanvas());
+      expect(rig.held()).toBeNull();
+      fireEvent.mouseEnter(maskRow("Mask 1"));
+      fireEvent.mouseLeave(maskRow("Mask 1"));
+      expect(rig.held()).toBeNull();
+      fireEvent.click(maskRow("Mask 1"));
+      expect(rig.held()).toBe(MASK_TOOL);
+    },
+  );
+
   describe("the Coverage tab", () => {
     beforeEach(() => {
       setParams({

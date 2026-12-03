@@ -24,6 +24,7 @@ import type {
 import { MAX_MASKS, defaultMaskAdjustments } from "./masks";
 import {
   addRangeComponent,
+  canvasTaken,
   countExtensionComponents,
   cycleComponentMode,
   leaveMaskTool,
@@ -154,9 +155,12 @@ export function MasksPanel() {
   const { activeTool, maskToolType, maskCompMode, selectedMaskId, selectedComponentId, maskTab: tab } = tool;
 
   const masking = activeTool === "mask";
-  // Another tool took the canvas: the mask tool is left.
+  // Another tool took the canvas: the mask tool is left, and leaving it
+  // mustn't take the canvas back, so the hold is dropped only after.
   React.useEffect(() => {
-    if (masking && !held) setMaskTool({ activeTool: "none" });
+    if (held) return;
+    if (masking) setMaskTool({ activeTool: "none" });
+    canvasTaken();
   }, [masking, held]);
 
   // addMask no-ops at the cap, so the "Create Mask" entry point is disabled
