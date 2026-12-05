@@ -214,6 +214,10 @@ export function addBrushDab(maskId: string, compId: string, dab: BrushDab): void
   );
 }
 
+/** Whether a kind's component is made straight from the menus: one with no
+ *  `onPoint` has nothing a click on the photo would place. */
+export const madeFromMenu = (kind: Pick<RegisteredMaskComponentKind, "onPoint">): boolean => typeof kind.onPoint !== "function";
+
 /** Extension components a photo renders: one per RGBA channel of their raster. */
 export const MAX_EXTENSION_MASK_COMPONENTS = 4;
 

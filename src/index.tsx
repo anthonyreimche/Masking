@@ -7,11 +7,10 @@
 // declares the masks. It was core's built-in `core.masks` until Safelight
 // 3.2.0 and keeps that panel id, so saved layouts keep it where it was.
 
-import { MASK_TOOL } from "./MaskCanvas";
+import { MASK_CLAIM, MASK_TOOL } from "./MaskCanvas";
 import { MasksPanel } from "./MasksPanel";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
-import { DELETE_WITHOUT_TOOL, MASK_SETTINGS } from "./settings";
 import { type MaskTool, holdsCanvas, maskTool, resetMaskTool, setHoldsCanvas, setMaskTool, subscribeMaskTool } from "./state";
 import { type Line, masksStage } from "./stages";
 import { masksCss } from "./styles";
@@ -34,7 +33,6 @@ export function activate(host: SafelightAPI): void {
   resetMaskTool();
   host.registerStylesheet({ id: STYLESHEET_ID, css: masksCss(host.ui.tokens) });
   host.registerProcessingStage(masksStage(LINE));
-  host.registerSettings(MASK_SETTINGS);
   host.registerPanel({
     id: PANEL_ID,
     title: "Masking",
@@ -48,17 +46,17 @@ export function activate(host: SafelightAPI): void {
   });
   for (const s of stop) s();
   const develop = host.stores.useDevelopStore;
-  // An armed mask tool holds the canvas, and so does a selected mask when
-  // Delete is set to work with no tool on (core gives Delete to the held tool).
-  // The mask, not just its component: a Delete leaves the mask selected with
-  // none, and letting go then would hand the next Delete to photo removal.
-  // A hover alone never takes the canvas back from a tool that took it.
+  // An armed mask tool holds the canvas. With no tool on, Delete reaches the
+  // selected mask's component through core's action claim, which leaves the
+  // canvas to pan and zoom. A hover alone never takes the canvas back from a
+  // tool that took it.
+  host.develop.setActionClaim(MASK_CLAIM);
   let seen = maskTool();
   const followTool = () => {
     const t = maskTool();
     const hoverOnly = onlyHoverChanged(seen, t);
     seen = t;
-    const next = t.activeTool === "mask" || (!!t.selectedMaskId && host.settings.get(DELETE_WITHOUT_TOOL, false));
+    const next = t.activeTool === "mask";
     if (next === holdsCanvas() || (next && hoverOnly)) return;
     setHoldsCanvas(next);
     host.develop.setCanvasTool(next ? MASK_TOOL : null);
@@ -80,9 +78,6 @@ export function activate(host: SafelightAPI): void {
   };
   stop = [
     subscribeMaskTool(followTool),
-    host.settings.onChange((key) => {
-      if (key === DELETE_WITHOUT_TOOL) followTool();
-    }),
     subscribeMaskTool(followCoverage),
     develop.subscribe(followCoverage),
     // Another photo: its masks aren't the ones selected, and the tool is left.

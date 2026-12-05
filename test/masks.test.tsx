@@ -16,7 +16,6 @@ import { DEFAULT_MASK_PANELS, MAX_MASKS, defaultColorRange, defaultLumRange, def
 import { MasksPanel } from "../src/MasksPanel";
 import { MASK_TOOL, MaskCanvas } from "../src/MaskCanvas";
 import { type Line, STAGE_ID, masksStage } from "../src/stages";
-import { DELETE_WITHOUT_TOOL, MASK_SETTINGS } from "../src/settings";
 import { maskTool, setMaskTool } from "../src/state";
 import { cls } from "../src/styles";
 import { ScopedMask, fakeApi, type Rig } from "./support/fake-api";
@@ -112,60 +111,45 @@ describe("activate", () => {
     expect(rig.held()).toBeNull();
   });
 
-  it("registers a Masking section in Preferences whose Delete choice is off to begin with", () => {
-    expect(rig.settingsSections).toEqual([MASK_SETTINGS]);
-    expect(MASK_SETTINGS.fields).toEqual([expect.objectContaining({ key: DELETE_WITHOUT_TOOL, type: "boolean", default: false })]);
+  it("registers no Preferences section: Delete needs no choice", () => {
+    expect(rig.settingsSections).toEqual([]);
   });
 
-  it("with Delete set to work with no tool on, holds the canvas while a component is selected", () => {
+  // Delete takes the selected component with no tool on through core's action
+  // claim (Safelight 3.2.10), so the canvas is held only while a tool is armed
+  // and a plain drag still pans, a click still zooms.
+  it("claims Delete for the selected component with no tool on, without holding the canvas", () => {
     setParams({ masks: [mask()] });
-    act(() => rig.setSetting(DELETE_WITHOUT_TOOL, true));
     act(() => setMaskTool({ activeTool: "none", selectedMaskId: "m1", selectedComponentId: "c1" }));
-    expect(rig.held()).toBe(MASK_TOOL);
-    expect(MASK_TOOL.wants?.("mask.delete")).toBe(true);
-    expect(MASK_TOOL.onAction?.("mask.delete")).toBe(true);
+    expect(rig.held()).toBeNull();
+    const claim = rig.claim();
+    expect(claim?.wants("mask.delete")).toBe(true);
+    expect(claim?.onAction("mask.delete")).toBe(true);
     expect(masks()).toEqual([]);
     expect(labels()).toEqual(["Delete Component"]);
     expect(rig.held()).toBeNull();
   });
 
-  it("tells the Delete choice's cost with the gestures core actually gives a held canvas", () => {
-    const hint = MASK_SETTINGS.fields[0].hint ?? "";
-    expect(hint).not.toMatch(/Space/);
-    expect(hint).toMatch(/Ctrl\+drag/);
-    expect(hint).toMatch(/click/i);
-    const readme = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "README.md"), "utf8");
-    expect(readme).not.toMatch(/Space\+drag/);
-    expect(readme).toMatch(/Ctrl\+drag/);
-  });
-
-  it("with Delete set to work with no tool on, keeps the canvas after a Delete leaves the mask, so the next Delete never reaches the photo", () => {
+  it("keeps Delete after it leaves the mask selected with none, so the next never reaches the photo", () => {
     setParams({ masks: [mask({ components: [comp(), comp({ id: "c2" })] })] });
-    act(() => rig.setSetting(DELETE_WITHOUT_TOOL, true));
     act(() => setMaskTool({ activeTool: "none", selectedMaskId: "m1", selectedComponentId: "c1" }));
-    act(() => void MASK_TOOL.onAction?.("mask.delete"));
+    act(() => void rig.claim()?.onAction("mask.delete"));
     expect(masks()[0].components.map((c) => c.id)).toEqual(["c2"]);
     expect(maskTool()).toMatchObject({ selectedMaskId: "m1", selectedComponentId: null });
-    expect(rig.held()).toBe(MASK_TOOL);
-    expect(MASK_TOOL.wants?.("mask.delete")).toBe(true);
-    act(() => void MASK_TOOL.onAction?.("mask.delete"));
+    expect(rig.claim()?.wants("mask.delete")).toBe(true);
+    act(() => void rig.claim()?.onAction("mask.delete"));
     expect(masks()[0].components.map((c) => c.id)).toEqual(["c2"]);
     expect(labels()).toEqual(["Delete Component"]);
-    act(() => setMaskTool({ selectedMaskId: null }));
-    expect(rig.held()).toBeNull();
   });
 
-  it("follows the Delete choice as it changes, and leaves the brush keys to an armed brush", () => {
+  it("leaves Delete to the photo with no mask selected, and the brush keys to an armed brush", () => {
     setParams({ masks: [mask()] });
-    act(() => setMaskTool({ activeTool: "none", selectedMaskId: "m1", selectedComponentId: "c1", brushFeather: 0.5 }));
-    expect(rig.held()).toBeNull();
-    act(() => rig.setSetting(DELETE_WITHOUT_TOOL, true));
-    expect(rig.held()).toBe(MASK_TOOL);
-    expect(MASK_TOOL.wants?.("brush.featherUp")).toBe(false);
-    expect(MASK_TOOL.onAction?.("brush.featherUp")).toBe(false);
+    act(() => setMaskTool({ activeTool: "none", selectedMaskId: null, selectedComponentId: null, brushFeather: 0.5 }));
+    expect(rig.claim()?.wants("mask.delete")).toBe(false);
+    act(() => setMaskTool({ selectedMaskId: "m1", selectedComponentId: "c1" }));
+    expect(rig.claim()?.wants("brush.featherUp")).toBe(false);
+    expect(rig.claim()?.onAction("brush.featherUp")).toBe(false);
     expect(maskTool().brushFeather).toBe(0.5);
-    act(() => rig.setSetting(DELETE_WITHOUT_TOOL, false));
-    expect(rig.held()).toBeNull();
   });
 
   it("starts building the program with the masks in each time the mask tool is armed", () => {
@@ -512,24 +496,6 @@ describe("the panel", () => {
     act(() => rig.takeCanvas());
     expect(maskTool().activeTool).toBe("none");
   });
-
-  it.each(["mask", "none"] as const)(
-    "with Delete set to work with no tool on and the tool %s, leaves the canvas to the tool that took it, and takes it back when a mask is chosen",
-    (activeTool) => {
-      setParams({ masks: [mask()] });
-      act(() => rig.setSetting(DELETE_WITHOUT_TOOL, true));
-      act(() => setMaskTool({ activeTool, selectedMaskId: "m1", selectedComponentId: "c1" }));
-      draw();
-      expect(rig.held()).toBe(MASK_TOOL);
-      act(() => rig.takeCanvas());
-      expect(rig.held()).toBeNull();
-      fireEvent.mouseEnter(maskRow("Mask 1"));
-      fireEvent.mouseLeave(maskRow("Mask 1"));
-      expect(rig.held()).toBeNull();
-      fireEvent.click(maskRow("Mask 1"));
-      expect(rig.held()).toBe(MASK_TOOL);
-    },
-  );
 
   describe("the Coverage tab", () => {
     beforeEach(() => {
@@ -1107,12 +1073,12 @@ describe("the canvas tool", () => {
       expect(labels()).toEqual([]);
     });
 
-    it("claims Delete only while a tool holds the canvas, as the README says", () => {
-      setParams({ masks: [mask()] });
-      act(() => setMaskTool({ activeTool: "none", selectedMaskId: "m1", selectedComponentId: "c1" }));
-      expect(rig.held()).toBeNull();
+    it("says in the README that Delete works with a mask selected, tool or not, and offers no setting for it", () => {
       const readme = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "README.md"), "utf8").replace(/\s+/g, " ");
-      expect(readme).toContain("While a mask tool is on, Delete removes the selected component");
+      expect(readme).toContain("Delete removes the selected component");
+      expect(readme).toContain("with or without a tool on");
+      expect(readme).not.toMatch(/Delete removes the selected component with no tool on\*\*/);
+      expect(readme).not.toMatch(/Preferences ▸ Extensions ▸ Masking/);
     });
 
     it("leaves every other action to core", () => {

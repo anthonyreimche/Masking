@@ -7,9 +7,11 @@ range masks.
 - **+ Create Mask** starts a mask. **Radial** and **Linear** are drawn by
   dragging on the photo; **Brush** is painted. **Luminance Range** and
   **Colour Range** are made at once, from the photo's tones or colours.
-- Extensions can add kinds of their own, listed after these, such as
-  **Fuzzy Select**: pick it, then click the photo to place points. A photo
-  holds up to four of them, and they need the second processing or later.
+- Extensions can add kinds of their own, listed after these. Some, such as
+  **Fuzzy Select**, take points: pick it, then click the photo to place
+  them. Others, such as **AI Select**, need no click and are made at once,
+  like the range kinds. A photo holds up to four of them, and they need the
+  second processing or later.
   An extension's kind that isn't installed shows as "(not installed)" and
   covers nothing until it is back.
 - Drag a radial from corner to corner, or from its centre with Alt; Shift
@@ -25,13 +27,11 @@ range masks.
 - Develop's brush shortcuts set the brush while it is on: `[` and `]` its
   size, or Shift and the scroll wheel over the photo, Shift+`[` and
   Shift+`]` its feather, `,` and `.` its opacity, and Shift+`,` and
-  Shift+`.` its flow (by default). While a mask tool is on, Delete removes
-  the selected component, and the mask with its last one, and with nothing
-  selected it does nothing. With no tool on, its row's × does; to have
-  Delete do it then too, turn on **Delete removes the selected component
-  with no tool on** in Preferences ▸ Extensions ▸ Masking. While a mask is
-  selected, a plain drag on the photo then no longer pans it and a click no
-  longer zooms, though Ctrl+drag still pans.
+  Shift+`.` its flow (by default). While a mask is selected, with or
+  without a tool on, Delete removes the selected component, and the mask
+  with its last one, and with no component selected it does nothing, so it
+  never removes the photo. With no mask selected, Delete removes the photo
+  from the catalogue as usual.
 - The list shows each mask: hovering it shows its coverage over the photo,
   the eye hides it, ⊘ inverts it, × deletes it, a double-click or F2 renames
   it and a click selects it. A click in the gaps between rows or the panel's

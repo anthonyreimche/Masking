@@ -23,11 +23,13 @@ import type {
 } from "./safelight";
 import { MAX_MASKS, defaultMaskAdjustments } from "./masks";
 import {
+  addExtensionComponent,
   addRangeComponent,
   canvasTaken,
   countExtensionComponents,
   cycleComponentMode,
   leaveMaskTool,
+  madeFromMenu,
   MAX_EXTENSION_MASK_COMPONENTS,
   removeComponent,
   removeMask,
@@ -183,14 +185,25 @@ export function MasksPanel() {
   // go: a later drag would otherwise add to it or start another mask.
   const releaseTool = () => setMaskTool({ activeTool: "none", maskColorPicking: false });
 
+  // An extension kind with nothing to place (no onPoint) is made at once, as a
+  // range component is; nothing is made at the cap.
+  const makeExtension = (kind: RegisteredMaskComponentKind, target: "new" | string, label: string) => {
+    releaseTool();
+    if (addExtensionComponent(target, { type: kind.type, values: kind.create() }, kind.label, "add")) void commitEdit(label);
+  };
+
   // "Create Mask" menu: a fresh mask of any kind.
   const createMask = (kind: string) => {
     setMaskTool({ maskTab: "coverage" });
+    const extension = registered(kinds, kind);
     if (kind === "lumRange" || kind === "colorRange") {
       setMaskTool({ selectedMaskId: null });
       releaseTool();
       addRangeComponent(kind);
       void commitEdit("New Mask");
+    } else if (extension && madeFromMenu(extension)) {
+      setMaskTool({ selectedMaskId: null });
+      makeExtension(extension, "new", "New Mask");
     } else {
       newMaskTool(kind);
     }
@@ -198,10 +211,13 @@ export function MasksPanel() {
 
   // "+ Add Component" menu: append a component to the selected mask.
   const addToSelected = (kind: string) => {
+    const extension = registered(kinds, kind);
     if (kind === "lumRange" || kind === "colorRange") {
       releaseTool();
       addRangeComponent(kind);
       void commitEdit("Add Component");
+    } else if (extension && madeFromMenu(extension)) {
+      makeExtension(extension, selected?.id ?? "new", "Add Component");
     } else {
       // Deselect first so the next stroke starts a fresh component instead of
       // extending the selected one — this is how a mask gets multiple brushes.
@@ -269,11 +285,12 @@ export function MasksPanel() {
 
   const editComp = (m: Mask, c: MaskComponent) => {
     setMaskTool({ selectedMaskId: m.id, selectedComponentId: c.id });
+    const extension = c.extension ? registered(kinds, c.extension.type) : undefined;
     const armed =
       c.kind === "radial" || c.kind === "linear" || c.kind === "brush"
         ? c.kind
-        : c.extension && registered(kinds, c.extension.type)
-          ? c.extension.type
+        : extension && !madeFromMenu(extension)
+          ? extension.type
           : null;
     if (armed) {
       setMaskTool({

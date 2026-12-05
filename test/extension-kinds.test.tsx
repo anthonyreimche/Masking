@@ -492,3 +492,84 @@ describe("the state edits", () => {
     expect(masks()[0].components[0]).toEqual(radial);
   });
 });
+
+// A kind with no onPoint has nothing to place: picking it from either menu
+// makes its component at once, as a range component is made, so its coverage
+// is asked for straight away (Masking 3.1.5).
+describe("a kind that needs no click", () => {
+  const AI: RegisteredMaskComponentKind = {
+    type: "ai-select.ai",
+    owner: "ai-select",
+    name: "ai",
+    label: "AI Select",
+    icon: "◈",
+    commitLabel: "AI Select",
+    generation: 0,
+    create: () => ({ target: "sky", edge: 0, feather: 0 }),
+    coverage: async () => null,
+  };
+  const aiComp = (id: string): MaskComponent => ({ ...extComp(id), extension: { type: AI.type, values: { target: "sky" } } });
+
+  beforeEach(() => boot({}, [FUZZY, AI]));
+
+  it("makes a mask with its component from Create Mask, as one step, arming no tool", () => {
+    render(<MasksPanel />);
+    fireEvent.click(button("+ Create Mask ▾"));
+    fireEvent.click(item("AI Select"));
+    expect(masks()).toHaveLength(1);
+    const [m] = masks();
+    expect(m.name).toBe("AI Select");
+    expect(m.components).toEqual([
+      { id: expect.any(String), kind: "extension", mode: "add", invert: false, extension: { type: AI.type, values: { target: "sky", edge: 0, feather: 0 } } },
+    ]);
+    expect(labels()).toEqual(["New Mask"]);
+    expect(maskTool()).toMatchObject({ selectedMaskId: m.id, selectedComponentId: m.components[0].id, maskTab: "coverage" });
+    expect(maskTool().activeTool).not.toBe("mask");
+  });
+
+  it("lets go of a tool armed before it, so the next drag starts nothing", () => {
+    setMaskTool({ activeTool: "mask", maskToolType: "brush", maskAddTarget: "new" });
+    render(<MasksPanel />);
+    fireEvent.click(button("+ Create Mask ▾"));
+    fireEvent.click(item("AI Select"));
+    expect(maskTool().activeTool).toBe("none");
+  });
+
+  it("adds its component to the selected mask from Add Component, as one step", () => {
+    setMasks([mask("m1", [aiComp("a")])]);
+    setMaskTool({ selectedMaskId: "m1", selectedComponentId: "a" });
+    render(<MasksPanel />);
+    fireEvent.click(button("+ Add Component ▾"));
+    fireEvent.click(item("AI Select"));
+    const comps = masks()[0].components;
+    expect(comps).toHaveLength(2);
+    expect(comps[1]).toMatchObject({ kind: "extension", mode: "add", extension: { type: AI.type, values: { target: "sky", edge: 0, feather: 0 } } });
+    expect(labels()).toEqual(["Add Component"]);
+    expect(maskTool()).toMatchObject({ selectedMaskId: "m1", selectedComponentId: comps[1].id });
+    expect(maskTool().activeTool).not.toBe("mask");
+  });
+
+  it("makes nothing at four extension components: the entry is off", () => {
+    setMasks([mask("m1", [aiComp("a"), aiComp("b"), aiComp("c"), aiComp("d")])]);
+    render(<MasksPanel />);
+    fireEvent.click(button("+ Create Mask ▾"));
+    expect(item("AI Select")).toHaveProperty("disabled", true);
+  });
+
+  it("selects its row without arming a click tool", () => {
+    setMasks([mask("m1", [aiComp("a")])]);
+    setMaskTool({ selectedMaskId: "m1" });
+    render(<MasksPanel />);
+    fireEvent.click(screen.getByText("AI Select"));
+    expect(maskTool()).toMatchObject({ selectedMaskId: "m1", selectedComponentId: "a" });
+    expect(maskTool().activeTool).not.toBe("mask");
+  });
+
+  it("still arms the click tool for a kind with onPoint", () => {
+    render(<MasksPanel />);
+    fireEvent.click(button("+ Create Mask ▾"));
+    fireEvent.click(item("Fuzzy Select"));
+    expect(maskTool()).toMatchObject({ activeTool: "mask", maskToolType: FUZZY.type });
+    expect(masks()).toEqual([]);
+  });
+});
