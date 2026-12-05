@@ -495,7 +495,7 @@ describe("the state edits", () => {
 
 // A kind with no onPoint has nothing to place: picking it from either menu
 // makes its component at once, as a range component is made, so its coverage
-// is asked for straight away (Masking 3.1.5).
+// is asked for straight away (Masking 3.1.6).
 describe("a kind that needs no click", () => {
   const AI: RegisteredMaskComponentKind = {
     type: "ai-select.ai",
