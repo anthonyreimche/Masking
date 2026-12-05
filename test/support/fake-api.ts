@@ -17,6 +17,7 @@
 import * as React from "react";
 import { create } from "zustand";
 import type {
+  ActionClaim,
   AppStore,
   BrushControlsProps,
   BrushCursorProps,
@@ -173,6 +174,7 @@ type FakeMembers = Pick<
   develop: Pick<
     Develop,
     | "setCanvasTool"
+    | "setActionClaim"
     | "useCanvasToolHeld"
     | "probeMaskColour"
     | "showMaskCoverage"
@@ -218,6 +220,8 @@ export interface Rig {
   held(): CanvasTool | null;
   /** Another extension takes the canvas. */
   takeCanvas(): void;
+  /** The action claim this extension set, or null. */
+  claim(): ActionClaim | null;
   setMaskPanels(entries: MaskPanelEntry[]): void;
   setKeyboardEditing(on: boolean): void;
   /** What the probe answers with. */
@@ -382,6 +386,7 @@ export function fakeApi({
   };
   const coverage: (string | null)[] = [];
   const probes: { u: number; v: number }[] = [];
+  let claim: ActionClaim | null = null;
   const canvas = create<{ held: { owner: "self" | "other"; tool: CanvasTool } | null }>(() => ({ held: null }));
   const maskPanels = create<{ entries: MaskPanelEntry[] }>(() => ({ entries: [] }));
   const keyboard = create<{ on: boolean }>(() => ({ on: false }));
@@ -598,6 +603,9 @@ export function fakeApi({
         if (tool) canvas.setState({ held: { owner: "self", tool } });
         else if (canvas.getState().held?.owner === "self") canvas.setState({ held: null });
       },
+      setActionClaim: (c) => {
+        claim = c;
+      },
       useCanvasToolHeld: () => canvas((s) => s.held?.owner === "self"),
       probeMaskColour: (u, v) => {
         probes.push({ u, v });
@@ -725,6 +733,7 @@ export function fakeApi({
       return held?.owner === "self" ? held.tool : null;
     },
     takeCanvas: () => canvas.setState({ held: { owner: "other", tool: { overlay: () => null } } }),
+    claim: () => claim,
     setMaskPanels: (entries) => maskPanels.setState({ entries }),
     setKeyboardEditing: (on) => keyboard.setState({ on }),
     setProbeColour: (rgb) => {

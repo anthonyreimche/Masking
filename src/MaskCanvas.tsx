@@ -12,7 +12,7 @@
 
 import type { ComponentType, PointerEvent as ReactPointerEvent } from "react";
 import { React, api } from "./rt";
-import type { CanvasTool, CropRect, Mask, MaskComponent, OverlayRect, RadialMaskGeo, RegisteredMaskComponentKind } from "./safelight";
+import type { ActionClaim, CanvasTool, CropRect, Mask, MaskComponent, OverlayRect, RadialMaskGeo, RegisteredMaskComponentKind } from "./safelight";
 import { DEFAULT_MASK_PANELS, defaultColorRange, defaultMaskAdjustments } from "./masks";
 import { buildForwardTransform, buildInverseTransform, mat3Apply, type Mat3 } from "./transform";
 import {
@@ -735,6 +735,15 @@ function takeAction(action: string, run: boolean): boolean {
   }
   return true;
 }
+
+/** Delete for the selected component with no tool on, through core's action
+ *  claim, so the canvas stays free to pan and zoom: it wants Delete while a
+ *  mask is selected, and the brush keys only while a brush is armed, when the
+ *  held tool takes them first. */
+export const MASK_CLAIM: ActionClaim = {
+  wants: (action) => takeAction(action, false),
+  onAction: (action) => takeAction(action, true),
+};
 
 /** The tool held while a mask tool is armed. Develop's brush shortcuts set the
  *  brush, Delete removes the selected component, and Escape leaves the tool
