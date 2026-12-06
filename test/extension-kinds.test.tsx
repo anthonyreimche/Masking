@@ -331,7 +331,7 @@ describe("a click with a kind armed", () => {
 });
 
 describe("markers", () => {
-  it("draw the selected extension component's points, subtractions in the subtract colour", () => {
+  it("draw the selected extension component's points, subtractions with a cross", () => {
     const withSeeds = extComp("a", {
       extension: {
         type: FUZZY.type,
@@ -352,7 +352,7 @@ describe("markers", () => {
       ["250", "500"],
       ["750", "500"],
     ]);
-    expect(dots[0].getAttribute("stroke")).not.toBe(dots[1].getAttribute("stroke"));
+    expect(dots.map((d) => d.getAttribute("data-glyph"))).toEqual(["", "remove"]);
   });
 
   it("draw none for an unselected component", () => {

@@ -47,15 +47,6 @@ const HIT = 13; // px handle hit radius (generous grips)
 const ROT_OFFSET = 0.06; // rotate-handle gap beyond the ellipse top (q-units)
 const SNAP = Math.PI / 12; // 15° rotation snap
 
-// Add components draw blue/white, subtract components draw orange — matching the
-// panel's colour language.
-const COLOR = {
-  add: "#4aa3ff",
-  addDim: "rgba(255,255,255,0.5)",
-  sub: "#ff7a4a",
-  subDim: "rgba(255,150,90,0.5)",
-};
-
 type HandleId =
   | "radial-move"
   | "radial-e"
@@ -99,21 +90,20 @@ function maskView(rect: Rect, crop: CropRect, forward: Mat3, imageAspect: number
     const uv = uvFromQ(ca * qx - sa * qy, sa * qx + ca * qy, r.cx, r.cy);
     return toScreen(uv.x, uv.y);
   };
-  const rotatedEllipsePath = (r: RadialMaskGeo) => {
+  const rotatedEllipsePoints = (r: RadialMaskGeo) => {
     const ca = Math.cos(r.angle);
     const sa = Math.sin(r.angle);
-    const pts: string[] = [];
-    for (let i = 0; i <= 48; i++) {
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < 48; i++) {
       const a = (i / 48) * Math.PI * 2;
       const qx = r.rx * imageAspect * Math.cos(a);
       const qy = r.ry * Math.sin(a);
       const uv = uvFromQ(ca * qx - sa * qy, sa * qx + ca * qy, r.cx, r.cy);
-      const p = toScreen(uv.x, uv.y);
-      pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`);
+      pts.push(toScreen(uv.x, uv.y));
     }
-    return "M" + pts.join("L") + "Z";
+    return pts;
   };
-  return { toScreen, radialHandle, rotatedEllipsePath };
+  return { toScreen, radialHandle, rotatedEllipsePoints };
 }
 
 // Where the pointer is over the canvas (layout px), and whether Alt is held.
@@ -591,39 +581,29 @@ interface MaskOutlinesProps {
 }
 
 function MaskOutlines({ masks, selectedMaskId, selectedComponentId, hovered, rect, crop, forward, imageAspect, kinds }: MaskOutlinesProps) {
-  const { toScreen, radialHandle, rotatedEllipsePath } = maskView(rect, crop, forward, imageAspect);
+  const { toScreen, radialHandle, rotatedEllipsePoints } = maskView(rect, crop, forward, imageAspect);
+  const { HandleDot, HandleLine, HandleShape } = api.develop;
   return (
     <>
       {masks.flatMap((m) =>
         m.components.map((c) => {
           const selComp = c.id === selectedComponentId && m.id === selectedMaskId;
           const sub = c.mode === "subtract";
-          const stroke = selComp ? (sub ? COLOR.sub : COLOR.add) : sub ? COLOR.subDim : COLOR.addDim;
-          const grip = sub ? COLOR.sub : COLOR.add;
           const key = m.id + ":" + c.id;
           if (c.kind === "radial" && c.radial) {
             const radial = c.radial;
             const ctr = radialHandle(radial, "center");
             const rot = radialHandle(radial, "rotate");
-            const big = (h: HandleId) => (hovered === h && selComp ? 6 : 5);
+            const hot = (h: HandleId) => hovered === h && selComp;
             const sizeHandles = [["radial-e", "e"], ["radial-w", "w"], ["radial-n", "n"], ["radial-s", "s"]] as const;
             return (
               <g key={key}>
-                <path
-                  d={rotatedEllipsePath(radial)}
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth={selComp ? 1.8 : 1.4}
-                  strokeDasharray={sub ? "5 4" : undefined}
-                />
-                {selComp && <line x1={ctr.x} y1={ctr.y} x2={rot.x} y2={rot.y} stroke={grip} strokeWidth={1} opacity={0.6} />}
-                {selComp && <circle cx={ctr.x} cy={ctr.y} r={big("radial-move")} fill={grip} />}
+                <HandleShape points={rotatedEllipsePoints(radial)} closed dashed={sub} selected={selComp} />
+                {selComp && <HandleLine from={ctr} to={rot} />}
+                {selComp && <HandleDot at={ctr} hot={hot("radial-move")} selected />}
                 {selComp &&
-                  sizeHandles.map(([id, w]) => {
-                    const h = radialHandle(radial, w);
-                    return <circle key={id} cx={h.x} cy={h.y} r={big(id)} fill="#fff" stroke={grip} strokeWidth={1.5} />;
-                  })}
-                {selComp && <circle cx={rot.x} cy={rot.y} r={big("radial-rotate") + 1} fill={grip} stroke="#fff" strokeWidth={1.5} />}
+                  sizeHandles.map(([id, w]) => <HandleDot key={id} at={radialHandle(radial, w)} hot={hot(id)} selected />)}
+                {selComp && <HandleDot at={rot} hot={hot("radial-rotate")} selected />}
               </g>
             );
           }
@@ -637,11 +617,11 @@ function MaskOutlines({ masks, selectedMaskId, selectedComponentId, hovered, rec
             const ny = (dx / len) * 400;
             return (
               <g key={key}>
-                <line x1={p0.x} y1={p0.y} x2={p1.x} y2={p1.y} stroke={stroke} strokeWidth={1.2} />
-                <line x1={p0.x - nx} y1={p0.y - ny} x2={p0.x + nx} y2={p0.y + ny} stroke={stroke} strokeWidth={1.2} strokeDasharray="4 4" />
-                <line x1={p1.x - nx} y1={p1.y - ny} x2={p1.x + nx} y2={p1.y + ny} stroke={stroke} strokeWidth={1.2} />
-                {selComp && <circle cx={p0.x} cy={p0.y} r={hovered === "linear-p0" ? 6 : 5} fill="#fff" stroke={grip} strokeWidth={1.5} />}
-                {selComp && <circle cx={p1.x} cy={p1.y} r={hovered === "linear-p1" ? 6 : 5} fill={grip} stroke="#fff" strokeWidth={1.5} />}
+                <HandleLine from={p0} to={p1} dashed={sub} selected={selComp} />
+                <HandleLine from={{ x: p0.x - nx, y: p0.y - ny }} to={{ x: p0.x + nx, y: p0.y + ny }} dashed selected={selComp} />
+                <HandleLine from={{ x: p1.x - nx, y: p1.y - ny }} to={{ x: p1.x + nx, y: p1.y + ny }} dashed={sub} selected={selComp} />
+                {selComp && <HandleDot at={p0} hot={hovered === "linear-p0"} selected />}
+                {selComp && <HandleDot at={p1} hot={hovered === "linear-p1"} selected />}
               </g>
             );
           }
@@ -653,15 +633,12 @@ function MaskOutlines({ masks, selectedMaskId, selectedComponentId, hovered, rec
                 {markers.map((p, i) => {
                   const at = toScreen(p.u, p.v);
                   return (
-                    <circle
+                    <HandleDot
                       key={i}
                       data-marker=""
-                      cx={Number(at.x.toFixed(1))}
-                      cy={Number(at.y.toFixed(1))}
-                      r={5}
-                      fill="rgba(0,0,0,0.25)"
-                      stroke={p.subtract ? COLOR.sub : COLOR.add}
-                      strokeWidth={1.8}
+                      at={{ x: Number(at.x.toFixed(1)), y: Number(at.y.toFixed(1)) }}
+                      glyph={p.subtract ? "remove" : undefined}
+                      selected
                     />
                   );
                 })}

@@ -790,6 +790,24 @@ describe("the panel", () => {
         expect(mounts).toBe(2);
       });
 
+      it("carries its own on/off switch, core's dock-header control, before its ×, its body left out while off", () => {
+        const asked: boolean[] = [];
+        rig.setPanelSwitches({ "acme.gain-panel": { enabled: false, onEnabledChange: (on) => void asked.push(on) } });
+        setParams({ masks: [mask({ panels: ["core.basic", "acme.gain-panel"], bag: { "acme.gain.amount": 1 } })] });
+        draw();
+        const sw = screen.getByRole("switch", { name: "Gain" });
+        expect(sw.dataset.kit).toBe("panel-switch");
+        expect(sw.getAttribute("aria-checked")).toBe("false");
+        expect(sw.closest("[data-kit=section]")?.parentElement?.dataset.kit).toBe("card");
+        expect(sw.nextElementSibling).toBe(button("Remove Gain"));
+        expect(screen.queryByText("gain 1")).toBeNull();
+        fireEvent.click(sw);
+        expect(asked).toEqual([true]);
+        act(() => rig.setPanelSwitches({ "acme.gain-panel": { enabled: true, onEnabledChange: () => {} } }));
+        expect(screen.getByText("gain 1")).toBeTruthy();
+        expect(screen.getAllByRole("switch")).toHaveLength(1);
+      });
+
       it("can't be added on a photo with older processing, and says why", () => {
         setParams({ processVersion: 2 });
         draw();

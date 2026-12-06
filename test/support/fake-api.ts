@@ -30,6 +30,9 @@ import type {
   DevelopParams,
   DevelopState,
   HSLAdjustments,
+  HandleDotProps,
+  HandleLineProps,
+  HandleShapeProps,
   ListProps,
   ListRowProps,
   Mask,
@@ -37,6 +40,7 @@ import type {
   MaskPanelEntry,
   PanelContribution,
   PanelProps,
+  PanelSwitchProps,
   ProcessingStageContribution,
   RegisteredMaskComponentKind,
   SettingsContribution,
@@ -169,7 +173,7 @@ type FakeMembers = Pick<
   SafelightAPI,
   "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet" | "registerSettings" | "settings"
 > & {
-  components: Pick<SafelightAPI["components"], "Panel" | "Slider" | "MaskScope" | "ContextMenu" | "PickerIcon">;
+  components: Pick<SafelightAPI["components"], "Panel" | "Slider" | "MaskScope" | "ContextMenu" | "PickerIcon" | "PanelSwitchButton" | "PanelSwitchBody">;
   stores: { useDevelopStore: AppStore<FakeDevelopState> };
   develop: Pick<
     Develop,
@@ -179,8 +183,12 @@ type FakeMembers = Pick<
     | "probeMaskColour"
     | "showMaskCoverage"
     | "useMaskPanels"
+    | "usePanelSwitch"
     | "useOlderProcessing"
     | "BrushCursor"
+    | "HandleDot"
+    | "HandleLine"
+    | "HandleShape"
     | "BrushMaskTint"
     | "BrushControls"
     | "framePoint"
@@ -223,6 +231,8 @@ export interface Rig {
   /** The action claim this extension set, or null. */
   claim(): ActionClaim | null;
   setMaskPanels(entries: MaskPanelEntry[]): void;
+  /** What core's usePanelSwitch gives for each panel with its own switch. */
+  setPanelSwitches(switches: Record<string, PanelSwitchProps>): void;
   setKeyboardEditing(on: boolean): void;
   /** What the probe answers with. */
   setProbeColour(rgb: Rgb | null): void;
@@ -389,6 +399,7 @@ export function fakeApi({
   let claim: ActionClaim | null = null;
   const canvas = create<{ held: { owner: "self" | "other"; tool: CanvasTool } | null }>(() => ({ held: null }));
   const maskPanels = create<{ entries: MaskPanelEntry[] }>(() => ({ entries: [] }));
+  const panelSwitches = create<{ byPanel: Record<string, PanelSwitchProps> }>(() => ({ byPanel: {} }));
   const keyboard = create<{ on: boolean }>(() => ({ on: false }));
   const settled = create<{ on: boolean }>(() => ({ on: true }));
   const kinds = create<{ list: readonly RegisteredMaskComponentKind[] }>(() => ({ list: [] }));
@@ -472,6 +483,25 @@ export function fakeApi({
     sliderProps.set(id, props);
     return React.createElement("div", { "data-slider": id }, `${props.label} ${props.value}`);
   }
+
+  // Core's handles, drawn as plain marks that keep what they were given.
+  const handleMark = (kind: string, { hot, selected, glyph, dashed, filled, ...rest }: Partial<HandleDotProps & HandleLineProps & HandleShapeProps>) => ({
+    "data-handle": kind,
+    "data-hot": String(hot === true),
+    "data-selected": String(selected === true),
+    "data-dashed": String(dashed === true),
+    "data-filled": String(filled === true),
+    "data-glyph": glyph ?? "",
+    ...Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith("data-"))),
+  });
+  const HandleDot = ({ at, ...props }: HandleDotProps) => React.createElement("circle", { cx: at.x, cy: at.y, ...handleMark("dot", props) });
+  const HandleLine = ({ from, to, ...props }: HandleLineProps) =>
+    React.createElement("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y, ...handleMark("line", props) });
+  const HandleShape = ({ points, closed, ...props }: HandleShapeProps) =>
+    React.createElement("path", {
+      d: points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ") + (closed ? " Z" : ""),
+      ...handleMark("shape", props),
+    });
 
   function BrushCursor(props: BrushCursorProps) {
     const id = React.useRef(nextCursor++).current;
@@ -595,6 +625,22 @@ export function fakeApi({
       MaskScope,
       ContextMenu,
       PickerIcon: ({ size }) => React.createElement("svg", { "data-kit": "picker-icon", "data-size": size, "aria-hidden": true }),
+      // Core's panel switch: the dock header's power button, and the body left out while it's off or held.
+      PanelSwitchButton: ({ panelSwitch, title }) =>
+        panelSwitch &&
+        React.createElement("button", {
+          type: "button",
+          role: "switch",
+          "data-kit": "panel-switch",
+          "aria-checked": panelSwitch.enabled && panelSwitch.switchDisabled === undefined,
+          "aria-label": title,
+          disabled: panelSwitch.switchDisabled !== undefined,
+          onClick: () => panelSwitch.onEnabledChange(!panelSwitch.enabled),
+        }),
+      PanelSwitchBody: ({ panelSwitch, children }) =>
+        panelSwitch && (!panelSwitch.enabled || panelSwitch.switchDisabled !== undefined)
+          ? null
+          : React.createElement(React.Fragment, null, children),
     },
     stores: { useDevelopStore: develop },
     develop: {
@@ -617,6 +663,7 @@ export function fakeApi({
       },
       showMaskCoverage: (maskId) => void coverage.push(maskId),
       useMaskPanels: () => maskPanels((s) => s.entries),
+      usePanelSwitch: (panelId) => panelSwitches((s) => s.byPanel[panelId] ?? null),
       useOlderProcessing: () => develop((s) => s.params.processVersion < CURRENT_PROCESS_VERSION),
       ...(kindsApi
         ? {
@@ -639,6 +686,9 @@ export function fakeApi({
         : {}),
       brush: { defaults: brushDefaults, actions: Object.keys(BRUSH_STEPS), step: stepBrush },
       BrushCursor,
+      HandleDot,
+      HandleLine,
+      HandleShape,
       BrushMaskTint,
       BrushControls,
       framePoint: (el, clientX, clientY) => {
@@ -735,6 +785,7 @@ export function fakeApi({
     takeCanvas: () => canvas.setState({ held: { owner: "other", tool: { overlay: () => null } } }),
     claim: () => claim,
     setMaskPanels: (entries) => maskPanels.setState({ entries }),
+    setPanelSwitches: (byPanel) => panelSwitches.setState({ byPanel }),
     setKeyboardEditing: (on) => keyboard.setState({ on }),
     setProbeColour: (rgb) => {
       probeColour = rgb;

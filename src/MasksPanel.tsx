@@ -111,22 +111,31 @@ const MASK_TABS = [
   { value: "adjust", label: "Adjust" },
 ];
 
-// One active sub-panel card: header (title + remove) around the panel's
-// per-mask component, which talks to the mask through the surrounding scope.
+// One active sub-panel card: header (title, then the panel's own on/off switch,
+// scoped to this mask, and remove) around the panel's per-mask component,
+// which talks to the mask through the surrounding scope. The switch and the
+// body it governs are core's, so they look and work as in the dock.
 function MaskSubPanel({ def, onRemove }: { def: MaskPanelEntry; onRemove: () => void }) {
-  const { Button, Card, Section } = api.ui;
+  const { PanelSwitchBody, PanelSwitchButton } = api.components;
+  const { Button, Card, Row, Section } = api.ui;
   const Body = def.component;
+  const panelSwitch = api.develop.usePanelSwitch(def.id);
   return (
     <Card>
       <Section
         title={def.title}
         right={
-          <Button variant="ghost" size="sm" onClick={onRemove} title={`Remove ${def.title} (resets its values)`} aria-label={`Remove ${def.title}`}>
-            ×
-          </Button>
+          <Row gap={4}>
+            <PanelSwitchButton panelSwitch={panelSwitch} title={def.title} />
+            <Button variant="ghost" size="sm" onClick={onRemove} title={`Remove ${def.title} (resets its values)`} aria-label={`Remove ${def.title}`}>
+              ×
+            </Button>
+          </Row>
         }
       >
-        <Body />
+        <PanelSwitchBody panelSwitch={panelSwitch}>
+          <Body />
+        </PanelSwitchBody>
       </Section>
     </Card>
   );

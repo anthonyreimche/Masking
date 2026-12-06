@@ -45,9 +45,10 @@ range masks.
   editing on, radials and linear gradients can be placed by number.
 - The **Adjust** tab sets the mask's opacity and holds the panels that
   adjust inside it. **Adjust:** adds one, × removes it, and **Reset** sets
-  them all back. A panel from an extension adjusts inside a mask only on
-  photos at the current processing; on others it says to use **Update
-  processing** first.
+  them all back. A panel with its own on/off switch has it beside the ×,
+  turning the effect on or off in that mask alone. A panel from an
+  extension adjusts inside a mask only on photos at the current processing;
+  on others it says to use **Update processing** first.
 - **Done** or Escape turns the tool off.
 
 Right-click the panel's header and choose **Reset to defaults** to remove

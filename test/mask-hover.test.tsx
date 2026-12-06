@@ -108,16 +108,65 @@ describe("hover", () => {
     expect(mapped.mock.calls.length).toBeLessThanOrEqual(6 * 10);
   });
 
-  it("grows the handle under the pointer on the selected component", () => {
+  it("lights the handle under the pointer on the selected component", () => {
     const [mask] = seed([radialMask()]);
     setMaskTool({ activeTool: "mask", maskToolType: "radial", selectedMaskId: mask.id, selectedComponentId: mask.components[0].id });
     const { canvas, circles } = renderCanvas();
     const eastHandle = () => circles().find((c) => c.getAttribute("cx") === "740" && c.getAttribute("cy") === "405");
-    expect(eastHandle()?.getAttribute("r")).toBe("5");
+    expect(eastHandle()?.getAttribute("data-hot")).toBe("false");
 
     hover(canvas, 742, 404);
 
-    expect(eastHandle()?.getAttribute("r")).toBe("6");
+    expect(eastHandle()?.getAttribute("data-hot")).toBe("true");
+  });
+});
+
+describe("handles", () => {
+  const linearMask = (mode: "add" | "subtract" = "add"): Mask => {
+    const [m] = seed([radialMask()]);
+    return {
+      ...m,
+      components: [{ id: "comp-1", kind: "linear", mode, invert: false, linear: { x0: 0.2, y0: 0.5, x1: 0.8, y1: 0.5 } }],
+    };
+  };
+  const select = (mask: Mask, type: "radial" | "linear") => {
+    seed([mask]);
+    setMaskTool({ activeTool: "mask", maskToolType: type, selectedMaskId: mask.id, selectedComponentId: mask.components[0].id });
+  };
+  const marks = (root: ParentNode, kind: string) => [...root.querySelectorAll(`[data-handle="${kind}"]`)];
+
+  it("draw a radial through core's handles: an outline, a dot at the centre, four sizes and a rotate", () => {
+    select(radialMask(), "radial");
+    const { container } = render(<MaskCanvas rect={view()} />);
+    const [outline] = marks(container, "shape");
+    expect(outline.getAttribute("data-selected")).toBe("true");
+    expect(outline.getAttribute("data-dashed")).toBe("false");
+    expect(marks(container, "dot")).toHaveLength(6);
+  });
+
+  it("draw a subtracting component's outline dashed, with no colour of their own", () => {
+    const mask = radialMask();
+    mask.components[0].mode = "subtract";
+    select(mask, "radial");
+    const { container } = render(<MaskCanvas rect={view()} />);
+    expect(marks(container, "shape")[0].getAttribute("data-dashed")).toBe("true");
+    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}|rgba?\(/i);
+  });
+
+  it("draw a linear's line and its two ends through core's handles", () => {
+    select(linearMask(), "linear");
+    const { container } = render(<MaskCanvas rect={view()} />);
+    expect(marks(container, "line").length).toBeGreaterThanOrEqual(3);
+    expect(marks(container, "dot")).toHaveLength(2);
+    expect(container.innerHTML).not.toMatch(/#[0-9a-f]{3,6}|rgba?\(/i);
+  });
+
+  it("dim a component that is not selected, with no dots", () => {
+    seed([radialMask()]);
+    setMaskTool({ activeTool: "mask", maskToolType: "radial", selectedMaskId: null, selectedComponentId: null });
+    const { container } = render(<MaskCanvas rect={view()} />);
+    expect(marks(container, "shape")[0].getAttribute("data-selected")).toBe("false");
+    expect(marks(container, "dot")).toHaveLength(0);
   });
 });
 
