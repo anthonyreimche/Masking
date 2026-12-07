@@ -23,7 +23,6 @@ export const cls = {
   kinds: `${P}-kinds`,
   glyph: `${P}-glyph`,
   name: `${P}-name`,
-  invert: `${P}-invert`,
   remove: `${P}-remove`,
   editor: `${P}-editor`,
   section: `${P}-section`,
@@ -56,18 +55,14 @@ export function masksCss(t: UITokens): string {
 :where(.${cls.kinds}) { display: inline-flex; flex-shrink: 0; gap: 0.25em; color: ${t.textMuted}; }
 :where(.${cls.glyph}) { display: inline-block; width: 1.2em; text-align: center; }
 :where(.${cls.name}) { flex: 1 1 0%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:where(.${cls.invert}) { border-radius: 0.25rem; padding: 0 0.25rem; color: ${t.textMuted}; }
-:where(.${cls.invert}:hover) { color: ${t.textPrimary}; }
-:where(.${cls.invert}.${cls.on}) { color: ${t.accent}; }
-:where(.${cls.remove}) { border-radius: 0.25rem; padding: 0 0.25rem; color: ${t.textMuted}; }
-:where(.${cls.remove}:hover) { color: ${t.labelRed}; }
+.${cls.remove}:hover { color: ${t.labelRed}; }
 :where(.${cls.editor}) { border-top: 1px solid ${t.borderSubtle}; padding-top: 0.5rem; }
 :where(.${cls.editor} > :not(:last-child)) { margin-block: 0 0.5rem; }
 :where(.${cls.section} > :not(:last-child)) { margin-block: 0 0.375rem; }
-:where(.${cls.mode}) { width: 1rem; flex-shrink: 0; border-radius: 0.25rem; text-align: center; font-weight: 700; }
-:where(.${cls.mode}.${cls.add}) { color: ${t.accent}; }
-:where(.${cls.mode}.${cls.subtract}) { color: ${t.labelYellow}; }
-:where(.${cls.mode}.${cls.intersect}) { color: ${t.labelBlue}; }
+:where(.${cls.mode}) { font-weight: 700; }
+.${cls.mode}.${cls.add} { color: ${t.labelGreen}; }
+.${cls.mode}.${cls.subtract} { color: ${t.labelYellow}; }
+.${cls.mode}.${cls.intersect} { color: ${t.labelBlue}; }
 :where(.${cls.icon}) { width: 0.75rem; flex-shrink: 0; text-align: center; color: ${t.textMuted}; }
 :where(.${cls.note}) { display: flex; align-items: center; justify-content: space-between; }
 :where(.${cls.noteText}) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; color: ${t.textMuted}; }

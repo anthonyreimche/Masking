@@ -274,7 +274,7 @@ export function MasksPanel() {
     // Orphaned sub-panels keep their values: their owner isn't here to ask.
     updateMaskAdj(selected.id, defaultMaskAdjustments());
     for (const def of activeDefs) seedMaskPanelValues(selected.id, def.owns);
-    void commitEdit("Mask Reset");
+    void commitEdit("Mask Reset", { detail: "All settings" });
   };
   const addPanel = (def: MaskPanelEntry) => {
     if (!selected) return;
@@ -429,8 +429,9 @@ export function MasksPanel() {
                 <div className={cls.list}>
                   {selected.components.map((c) => (
                     <div key={c.id} onClick={() => editComp(selected, c)} className={cls.row + on(c.id === selectedComponentId)}>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={(e) => {
                           e.stopPropagation();
                           cycleComponentMode(selected.id, c.id);
@@ -440,13 +441,15 @@ export function MasksPanel() {
                         className={`${cls.mode} ${MODE_CLASS[c.mode]}`}
                       >
                         {MODE_GLYPH[c.mode]}
-                      </button>
+                      </Button>
                       <span className={cls.icon}>{kindIcon(kindKey(c), kinds)}</span>
                       <span className={cls.name} title={c.kind === "extension" && !registered(kinds, kindKey(c)) ? kindKey(c) : undefined}>
                         {kindLabel(kindKey(c), kinds, settled)}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        active={c.invert}
                         onClick={(e) => {
                           e.stopPropagation();
                           updateComponent(selected.id, c.id, { invert: !c.invert });
@@ -454,13 +457,12 @@ export function MasksPanel() {
                         }}
                         title="Invert this component"
                         aria-label="Invert this component"
-                        aria-pressed={c.invert}
-                        className={cls.invert + on(c.invert)}
                       >
                         ⊘
-                      </button>
-                      <button
-                        type="button"
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={(e) => {
                           e.stopPropagation();
                           removeComponent(selected.id, c.id);
@@ -471,7 +473,7 @@ export function MasksPanel() {
                         className={cls.remove}
                       >
                         ×
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -520,9 +522,9 @@ export function MasksPanel() {
                       <span className={cls.noteText}>
                         {def.title} <span className={cls.dim}>(needs {updateProcessing})</span>
                       </span>
-                      <button type="button" onClick={() => removePanel(def.id)} title={`Remove ${def.title} (resets its values)`} className={cls.remove}>
+                      <Button variant="ghost" size="icon" onClick={() => removePanel(def.id)} title={`Remove ${def.title} (resets its values)`} aria-label={`Remove ${def.title}`} className={cls.remove}>
                         ×
-                      </button>
+                      </Button>
                     </div>
                   </Card>
                 ))}
@@ -533,9 +535,9 @@ export function MasksPanel() {
                       <span className={cls.noteText}>
                         {id} <span className={cls.dim}>(not installed)</span>
                       </span>
-                      <button type="button" onClick={() => removePanel(id)} title={`Remove ${id}`} className={cls.remove}>
+                      <Button variant="ghost" size="icon" onClick={() => removePanel(id)} title={`Remove ${id}`} aria-label={`Remove ${id}`} className={cls.remove}>
                         ×
-                      </button>
+                      </Button>
                     </div>
                   </Card>
                 ))}

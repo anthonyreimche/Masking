@@ -704,14 +704,15 @@ export function fakeApi({
       tokens: TOKENS,
       // Core's kit, standing in with its look as data so a test can tell it
       // from hand-rolled controls.
-      Button: ({ variant = "secondary", size = "md", active = false, full = false, ...rest }) =>
+      Button: ({ variant = "secondary", size = "md", active, full = false, ...rest }) =>
         React.createElement("button", {
           type: "button",
           "data-kit": "button",
           "data-variant": variant,
           "data-size": size,
-          "data-active": String(active),
+          "data-active": String(active ?? false),
           "data-full": String(full),
+          ...(active === undefined ? {} : { "aria-pressed": active }),
           ...rest,
         }),
       SegmentedControl: ({ value, onChange, options, size = "md" }) =>

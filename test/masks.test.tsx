@@ -505,6 +505,20 @@ describe("the panel", () => {
       setMaskTool({ selectedMaskId: "m1", selectedComponentId: "c1" });
     });
 
+    it("draws each component's mode, invert and delete as the kit's ghost icon buttons", () => {
+      draw();
+      const mode = screen.getAllByTitle("Add (union) — click to cycle")[0];
+      const invert = screen.getAllByRole("button", { name: "Invert this component" })[0];
+      const remove = screen.getAllByRole("button", { name: "Delete component" })[0];
+      for (const b of [mode, invert, remove]) {
+        expect(b.getAttribute("data-kit")).toBe("button");
+        expect(b.getAttribute("data-variant")).toBe("ghost");
+        expect(b.getAttribute("data-size")).toBe("icon");
+      }
+      expect(invert.getAttribute("data-active")).toBe("false");
+      expect(mode.getAttribute("aria-pressed")).toBeNull();
+    });
+
     it("cycles, inverts and deletes a component, each as one step", () => {
       draw();
       fireEvent.click(screen.getAllByTitle("Add (union) — click to cycle")[0]);
