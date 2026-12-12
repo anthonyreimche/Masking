@@ -208,7 +208,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
     const id = genId("mask");
     const mask: Mask = {
       id,
-      name: comp.kind[0].toUpperCase() + comp.kind.slice(1),
+      name: api.i18n.t(comp.kind[0].toUpperCase() + comp.kind.slice(1)),
       visible: true,
       invert: false,
       opacity: 100,

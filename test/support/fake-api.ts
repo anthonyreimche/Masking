@@ -171,7 +171,7 @@ type Develop = SafelightAPI["develop"];
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
 type FakeMembers = Pick<
   SafelightAPI,
-  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet" | "registerSettings" | "settings"
+  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet" | "registerSettings" | "settings" | "i18n"
 > & {
   components: Pick<SafelightAPI["components"], "Panel" | "Slider" | "MaskScope" | "ContextMenu" | "PickerIcon" | "PanelSwitchButton" | "PanelSwitchBody">;
   stores: { useDevelopStore: AppStore<FakeDevelopState> };
@@ -257,7 +257,13 @@ export interface Rig {
   setKinds(kinds: readonly RegisteredMaskComponentKind[]): void;
   /** Whether the installed extensions have finished starting (true to begin with). */
   setSettled(on: boolean): void;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
+
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
 
 function List({ children, ariaLabel, onBackgroundClick }: ListProps) {
   return React.createElement(
@@ -382,7 +388,14 @@ export function fakeApi({
   settledApi = true,
   prewarmApi = true,
   updateProcessingLabel = UPDATE_PROCESSING,
+  language = "en",
+  messages = {} as Record<string, string>,
 } = {}): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const calls: DevelopCall[] = [];
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
@@ -619,6 +632,13 @@ export function fakeApi({
         return () => void settingListeners.delete(cb);
       },
     },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: {
       Panel,
       Slider,
@@ -812,6 +832,7 @@ export function fakeApi({
     menu: () => openMenu,
     setKinds: (list) => kinds.setState({ list }),
     setSettled: (on) => settled.setState({ on }),
+    asked,
     setFrameZoom: (zoom) => {
       frameZoom = zoom;
     },

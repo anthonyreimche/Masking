@@ -1,7 +1,7 @@
 {
   "id": "safelight.masks",
   "name": "Masking",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Local adjustments with brush, linear, radial, luminance and colour range masks.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -23,5 +23,8 @@
   "worksWith": [
     "anthonyreimche/Develop"
   ],
-  "minAppVersion": "3.2.10"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

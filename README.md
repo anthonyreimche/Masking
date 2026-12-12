@@ -59,6 +59,10 @@ id (`core.masks`), so layouts saved before then keep it where it was. While
 Masking is off or uninstalled, photos show without their masks, and Develop
 says so for photos that had them.
 
+## Languages
+
+From 3.3.0, on Safelight 3.2.11 or newer, the panel follows Safelight's language: English, French, German, Simplified Chinese and Traditional Chinese. A new mask is named in that language. The translations are in `locales/`, keyed by the English text. Undo's step names stay in English, because they are saved with the edit. The panels a mask holds and the kinds other extensions add are named by those extensions.
+
 ## Development
 
 ```bash

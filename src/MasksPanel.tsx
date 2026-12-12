@@ -20,6 +20,7 @@ import type {
   MaskPanelEntry,
   MaskType,
   RegisteredMaskComponentKind,
+  SafelightAPI,
 } from "./safelight";
 import { MAX_MASKS, defaultMaskAdjustments } from "./masks";
 import {
@@ -74,6 +75,7 @@ const EXTENSION_ICON = "✧";
 const NOT_INSTALLED = "(not installed)";
 
 type Kinds = readonly RegisteredMaskComponentKind[];
+type Translate = ReturnType<SafelightAPI["i18n"]["useT"]>;
 
 /** What a component is told apart by: a drawn kind's name, an extension's type. */
 const kindKey = (c: MaskComponent): string => (c.kind === "extension" ? (c.extension?.type ?? c.kind) : c.kind);
@@ -83,9 +85,10 @@ const registered = (kinds: Kinds, type: string) => kinds.find((k) => k.type === 
 
 const kindIcon = (key: string, kinds: Kinds): string =>
   isBuiltIn(key) ? KIND_ICON[key] : (registered(kinds, key)?.icon ?? EXTENSION_ICON);
-// A kind still missing before extensions have started is named by its type's last segment.
-const kindLabel = (key: string, kinds: Kinds, settled: boolean): string =>
-  isBuiltIn(key) ? KIND_LABEL[key] : (registered(kinds, key)?.label ?? (settled ? NOT_INSTALLED : key.slice(key.lastIndexOf(".") + 1)));
+// A kind still missing before extensions have started is named by its type's
+// last segment. A registered kind's label is its extension's own text.
+const kindLabel = (key: string, kinds: Kinds, settled: boolean, t: Translate): string =>
+  isBuiltIn(key) ? t(KIND_LABEL[key]) : (registered(kinds, key)?.label ?? (settled ? t(NOT_INSTALLED) : key.slice(key.lastIndexOf(".") + 1)));
 
 // Mode chip glyph + colour. add = union, subtract = carve, intersect = confine.
 const MODE_GLYPH: Record<MaskComponentMode, string> = {
@@ -104,6 +107,16 @@ const MODE_TITLE: Record<MaskComponentMode, string> = {
   intersect: "Intersect (confine) — click to cycle",
 };
 
+// The Done tooltip while a radial or linear is armed, one whole message each.
+const DRAG_HOW: Record<"add" | "subtract", Partial<Record<string, string>>> = {
+  add: { radial: "Drag on the photo to add a radial", linear: "Drag on the photo to add a linear" },
+  subtract: { radial: "Drag on the photo to subtract a radial", linear: "Drag on the photo to subtract a linear" },
+};
+const DRAG_ANY: Record<"add" | "subtract", string> = {
+  add: "Drag on the photo to add",
+  subtract: "Drag on the photo to subtract",
+};
+
 const on = (yes: boolean) => (yes ? ` ${cls.on}` : "");
 
 const MASK_TABS = [
@@ -120,6 +133,7 @@ function MaskSubPanel({ def, onRemove }: { def: MaskPanelEntry; onRemove: () => 
   const { Button, Card, Row, Section } = api.ui;
   const Body = def.component;
   const panelSwitch = api.develop.usePanelSwitch(def.id);
+  const t = api.i18n.useT();
   return (
     <Card>
       <Section
@@ -127,7 +141,13 @@ function MaskSubPanel({ def, onRemove }: { def: MaskPanelEntry; onRemove: () => 
         right={
           <Row gap={4}>
             <PanelSwitchButton panelSwitch={panelSwitch} title={def.title} />
-            <Button variant="ghost" size="sm" onClick={onRemove} title={`Remove ${def.title} (resets its values)`} aria-label={`Remove ${def.title}`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onRemove}
+              title={t("Remove {name} (resets its values)", { name: def.title })}
+              aria-label={t("Remove {name}", { name: def.title })}
+            >
               ×
             </Button>
           </Row>
@@ -164,6 +184,7 @@ export function MasksPanel() {
   const held = api.develop.useCanvasToolHeld();
   const tool = useMaskTool();
   const { activeTool, maskToolType, maskCompMode, selectedMaskId, selectedComponentId, maskTab: tab } = tool;
+  const t = api.i18n.useT();
 
   const masking = activeTool === "mask";
   // Another tool took the canvas: the mask tool is left, and leaving it
@@ -244,21 +265,21 @@ export function MasksPanel() {
 
   // Why the extension kinds can't be picked now, if they can't.
   const extensionHold = firstProcessing
-    ? `Needs the current processing: use ${updateProcessing} on this photo first`
+    ? t("Needs the current processing: use {label} on this photo first", { label: updateProcessing })
     : countExtensionComponents(masks) >= MAX_EXTENSION_MASK_COMPONENTS
-      ? `A photo holds at most ${MAX_EXTENSION_MASK_COMPONENTS} of these`
+      ? t("A photo holds at most {max} of these", { max: MAX_EXTENSION_MASK_COMPONENTS })
       : undefined;
   // The extension kind the click tool is armed with, while it is.
   const armedKind = masking ? registered(kinds, maskToolType) : undefined;
   const drawMode = maskCompMode === "subtract" ? "subtract" : "add";
   const toolHow =
     maskToolType === "brush"
-      ? `Paint to ${drawMode}`
+      ? t(drawMode === "subtract" ? "Paint to subtract" : "Paint to add")
       : maskToolType === "colorRange"
-        ? "Click the photo to pick the target colour"
+        ? t("Click the photo to pick the target colour")
         : armedKind
-          ? "Click the photo to place a point"
-          : `Drag on the photo to ${drawMode} a ${kindLabel(maskToolType, kinds, settled).toLowerCase()}`;
+          ? t("Click the photo to place a point")
+          : t(DRAG_HOW[drawMode][maskToolType] ?? DRAG_ANY[drawMode]);
 
   const notApplied = (def: MaskPanelEntry): boolean => olderProcessing && def.extensionParams;
   const activeDefs = selected ? panelDefs.filter((d) => selected.panels.includes(d.id)) : [];
@@ -326,23 +347,23 @@ export function MasksPanel() {
   };
 
   return (
-    <Panel title="Masking" defaultOpen>
+    <Panel id="Masking" title={t("Masking")} defaultOpen>
       <div className={cls.panel} onClick={deselectOnBackground}>
         <Button
           full
           onClick={openMenu(createMask)}
           disabled={atMaskCap}
-          title={atMaskCap ? `Mask limit reached (${MAX_MASKS})` : undefined}
+          title={atMaskCap ? t("Mask limit reached ({max})", { max: MAX_MASKS }) : undefined}
         >
-          + Create Mask ▾
+          {`+ ${t("Create Mask")} ▾`}
         </Button>
-        {menu && <ContextMenu x={menu.x} y={menu.y} items={kindItems(menu.pick, kinds, extensionHold)} onClose={() => setMenu(null)} />}
+        {menu && <ContextMenu x={menu.x} y={menu.y} items={kindItems(menu.pick, kinds, extensionHold, t)} onClose={() => setMenu(null)} />}
 
         <div className={cls.head}>
-          <span className={cls.hint}>{armedKind ? armedKind.label : `${masks.length}/${MAX_MASKS} masks`}</span>
+          <span className={cls.hint}>{armedKind ? armedKind.label : t("{count}/{max} masks", { count: masks.length, max: MAX_MASKS })}</span>
           {masking && (
             <Button size="sm" onClick={leaveMaskTool} title={toolHow}>
-              Done
+              {t("Done")}
             </Button>
           )}
         </div>
@@ -360,7 +381,7 @@ export function MasksPanel() {
         )}
 
         {masks.length > 0 && (
-          <List ariaLabel="Masks" onBackgroundClick={deselect}>
+          <List ariaLabel={t("Masks")} onBackgroundClick={deselect}>
             {masks.map((m) => {
               const visible = m.visible !== false;
               return (
@@ -395,7 +416,7 @@ export function MasksPanel() {
                   }}
                   actions={[
                     {
-                      label: "Invert whole mask",
+                      label: t("Invert whole mask"),
                       icon: "⊘",
                       pressed: m.invert === true,
                       onClick: () => {
@@ -408,7 +429,7 @@ export function MasksPanel() {
                     removeMask(m.id);
                     void commitEdit("Delete Mask");
                   }}
-                  removeLabel={`Delete ${m.name}`}
+                  removeLabel={t("Delete {name}", { name: m.name })}
                 />
               );
             })}
@@ -421,7 +442,7 @@ export function MasksPanel() {
               size="sm"
               value={tab}
               onChange={(t) => setMaskTool({ maskTab: t === "adjust" ? "adjust" : "coverage" })}
-              options={MASK_TABS}
+              options={MASK_TABS.map((o) => ({ ...o, label: t(o.label) }))}
             />
 
             {tab === "coverage" ? (
@@ -437,14 +458,14 @@ export function MasksPanel() {
                           cycleComponentMode(selected.id, c.id);
                           void commitEdit("Component Mode");
                         }}
-                        title={MODE_TITLE[c.mode]}
+                        title={t(MODE_TITLE[c.mode])}
                         className={`${cls.mode} ${MODE_CLASS[c.mode]}`}
                       >
                         {MODE_GLYPH[c.mode]}
                       </Button>
                       <span className={cls.icon}>{kindIcon(kindKey(c), kinds)}</span>
                       <span className={cls.name} title={c.kind === "extension" && !registered(kinds, kindKey(c)) ? kindKey(c) : undefined}>
-                        {kindLabel(kindKey(c), kinds, settled)}
+                        {kindLabel(kindKey(c), kinds, settled, t)}
                       </span>
                       <Button
                         variant="ghost"
@@ -455,8 +476,8 @@ export function MasksPanel() {
                           updateComponent(selected.id, c.id, { invert: !c.invert });
                           void commitEdit("Component Invert");
                         }}
-                        title="Invert this component"
-                        aria-label="Invert this component"
+                        title={t("Invert this component")}
+                        aria-label={t("Invert this component")}
                       >
                         ⊘
                       </Button>
@@ -468,8 +489,8 @@ export function MasksPanel() {
                           removeComponent(selected.id, c.id);
                           void commitEdit("Delete Component");
                         }}
-                        title="Delete component"
-                        aria-label="Delete component"
+                        title={t("Delete component")}
+                        aria-label={t("Delete component")}
                         className={cls.remove}
                       >
                         ×
@@ -479,7 +500,7 @@ export function MasksPanel() {
                 </div>
 
                 <Button size="sm" full onClick={openMenu(addToSelected)}>
-                  + Add Component ▾
+                  {`+ ${t("Add Component")} ▾`}
                 </Button>
 
                 {selectedComp && <ComponentControls key={selectedComp.id} maskId={selected.id} comp={selectedComp} />}
@@ -487,15 +508,15 @@ export function MasksPanel() {
             ) : (
               <div className={cls.section}>
                 <Section
-                  title="Amount"
+                  title={t("Amount")}
                   right={
-                    <Button variant="ghost" size="sm" onClick={resetAdj} title="Reset this mask's adjustments">
-                      Reset
+                    <Button variant="ghost" size="sm" onClick={resetAdj} title={t("Reset this mask's adjustments")}>
+                      {t("Reset")}
                     </Button>
                   }
                 >
                   <Slider
-                    label="Opacity"
+                    label={t("Opacity")}
                     value={selected.opacity}
                     min={0}
                     max={100}
@@ -520,9 +541,16 @@ export function MasksPanel() {
                   <Card key={def.id}>
                     <div className={cls.note}>
                       <span className={cls.noteText}>
-                        {def.title} <span className={cls.dim}>(needs {updateProcessing})</span>
+                        {def.title} <span className={cls.dim}>{t("(needs {label})", { label: updateProcessing })}</span>
                       </span>
-                      <Button variant="ghost" size="icon" onClick={() => removePanel(def.id)} title={`Remove ${def.title} (resets its values)`} aria-label={`Remove ${def.title}`} className={cls.remove}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removePanel(def.id)}
+                        title={t("Remove {name} (resets its values)", { name: def.title })}
+                        aria-label={t("Remove {name}", { name: def.title })}
+                        className={cls.remove}
+                      >
                         ×
                       </Button>
                     </div>
@@ -533,9 +561,16 @@ export function MasksPanel() {
                   <Card key={id}>
                     <div className={cls.note}>
                       <span className={cls.noteText}>
-                        {id} <span className={cls.dim}>(not installed)</span>
+                        {id} <span className={cls.dim}>{t(NOT_INSTALLED)}</span>
                       </span>
-                      <Button variant="ghost" size="icon" onClick={() => removePanel(id)} title={`Remove ${id}`} aria-label={`Remove ${id}`} className={cls.remove}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removePanel(id)}
+                        title={t("Remove {name}", { name: id })}
+                        aria-label={t("Remove {name}", { name: id })}
+                        className={cls.remove}
+                      >
                         ×
                       </Button>
                     </div>
@@ -544,7 +579,7 @@ export function MasksPanel() {
 
                 {availablePanels.length > 0 && (
                   <div className={cls.panels}>
-                    <span className={cls.hint}>Adjust:</span>
+                    <span className={cls.hint}>{t("Adjust:")}</span>
                     {availablePanels.map((d) => (
                       <Button
                         key={d.id}
@@ -553,7 +588,10 @@ export function MasksPanel() {
                         disabled={notApplied(d)}
                         title={
                           notApplied(d)
-                            ? `${d.title} in a mask needs the current processing: use ${updateProcessing} on this photo first`
+                            ? t("{name} in a mask needs the current processing: use {label} on this photo first", {
+                                name: d.title,
+                                label: updateProcessing,
+                              })
                             : undefined
                         }
                       >
@@ -573,11 +611,11 @@ export function MasksPanel() {
 
 // Every component kind: the drawn ones, the parametric ranges, then the kinds
 // extensions registered, held back with `hold` as the reason when one can't be made.
-function kindItems(onPick: (kind: string) => void, kinds: Kinds, hold: string | undefined): ContextMenuEntry[] {
+function kindItems(onPick: (kind: string) => void, kinds: Kinds, hold: string | undefined, t: Translate): ContextMenuEntry[] {
   return [
-    ...GEO_TOOLS.map((t) => ({ label: t.label, icon: KIND_ICON[t.type], onClick: () => onPick(t.type) })),
+    ...GEO_TOOLS.map((g) => ({ label: t(g.label), icon: KIND_ICON[g.type], onClick: () => onPick(g.type) })),
     "separator",
-    ...RANGE_TOOLS.map((t) => ({ label: t.label, icon: KIND_ICON[t.kind], onClick: () => onPick(t.kind) })),
+    ...RANGE_TOOLS.map((r) => ({ label: t(r.label), icon: KIND_ICON[r.kind], onClick: () => onPick(r.kind) })),
     ...(kinds.length === 0
       ? []
       : [
@@ -675,6 +713,7 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
   // curve's number row, so they only show with "Keyboard canvas editing" on.
   const kbd = api.accessibility.useKeyboardCanvasEditing();
   const commitGeo = () => void commitEdit("Mask Geometry");
+  const t = api.i18n.useT();
 
   if (comp.kind === "extension" && comp.extension) {
     const kind = registered(kinds, comp.extension.type);
@@ -688,19 +727,19 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
       <div className={cls.controls}>
         <Stack gap={8}>
           {kbd && (
-            <Section title="Geometry">
+            <Section title={t("Geometry")}>
               <div className={cls.fields}>
-                <GeoField label="X" title="Centre X (%)" value={uvToPct(r.cx)} onChange={(v) => setR({ cx: v / 100 })} onCommit={commitGeo} />
-                <GeoField label="Y" title="Centre Y (%)" value={uvToPct(r.cy)} onChange={(v) => setR({ cy: v / 100 })} onCommit={commitGeo} />
-                <GeoField label="W" title="Radius X (%)" value={uvToPct(r.rx)} onChange={(v) => setR({ rx: Math.max(0, v / 100) })} onCommit={commitGeo} />
-                <GeoField label="H" title="Radius Y (%)" value={uvToPct(r.ry)} onChange={(v) => setR({ ry: Math.max(0, v / 100) })} onCommit={commitGeo} />
-                <GeoField label="∠" title="Angle (degrees)" value={Math.round((r.angle * 180) / Math.PI)} onChange={(v) => setR({ angle: (v * Math.PI) / 180 })} onCommit={commitGeo} />
+                <GeoField label="X" title={t("Centre X (%)")} value={uvToPct(r.cx)} onChange={(v) => setR({ cx: v / 100 })} onCommit={commitGeo} />
+                <GeoField label="Y" title={t("Centre Y (%)")} value={uvToPct(r.cy)} onChange={(v) => setR({ cy: v / 100 })} onCommit={commitGeo} />
+                <GeoField label="W" title={t("Radius X (%)")} value={uvToPct(r.rx)} onChange={(v) => setR({ rx: Math.max(0, v / 100) })} onCommit={commitGeo} />
+                <GeoField label="H" title={t("Radius Y (%)")} value={uvToPct(r.ry)} onChange={(v) => setR({ ry: Math.max(0, v / 100) })} onCommit={commitGeo} />
+                <GeoField label="∠" title={t("Angle (degrees)")} value={Math.round((r.angle * 180) / Math.PI)} onChange={(v) => setR({ angle: (v * Math.PI) / 180 })} onCommit={commitGeo} />
               </div>
             </Section>
           )}
           <Stack gap={2}>
             <Slider
-              label="Feather"
+              label={t("Feather")}
               value={Math.round(r.feather * 100)}
               min={0}
               max={100}
@@ -723,12 +762,12 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
     const setG = (patch: Partial<typeof g>) => updateComponent(maskId, comp.id, { linear: { ...g, ...patch } });
     return (
       <div className={cls.controls}>
-        <Section title="Geometry">
+        <Section title={t("Geometry")}>
           <div className={cls.fields}>
-            <GeoField label="X1" title="Start X (%)" value={uvToPct(g.x0)} onChange={(v) => setG({ x0: v / 100 })} onCommit={commitGeo} />
-            <GeoField label="Y1" title="Start Y (%)" value={uvToPct(g.y0)} onChange={(v) => setG({ y0: v / 100 })} onCommit={commitGeo} />
-            <GeoField label="X2" title="End X (%)" value={uvToPct(g.x1)} onChange={(v) => setG({ x1: v / 100 })} onCommit={commitGeo} />
-            <GeoField label="Y2" title="End Y (%)" value={uvToPct(g.y1)} onChange={(v) => setG({ y1: v / 100 })} onCommit={commitGeo} />
+            <GeoField label="X1" title={t("Start X (%)")} value={uvToPct(g.x0)} onChange={(v) => setG({ x0: v / 100 })} onCommit={commitGeo} />
+            <GeoField label="Y1" title={t("Start Y (%)")} value={uvToPct(g.y0)} onChange={(v) => setG({ y0: v / 100 })} onCommit={commitGeo} />
+            <GeoField label="X2" title={t("End X (%)")} value={uvToPct(g.x1)} onChange={(v) => setG({ x1: v / 100 })} onCommit={commitGeo} />
+            <GeoField label="Y2" title={t("End Y (%)")} value={uvToPct(g.y1)} onChange={(v) => setG({ y1: v / 100 })} onCommit={commitGeo} />
           </div>
         </Section>
       </div>
@@ -741,12 +780,12 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
     const commit = () => void commitEdit("Lum Range");
     return (
       <div className={cls.ranges}>
-        <Section title="Luminance range">
+        <Section title={t("Luminance range")}>
           <Stack gap={2}>
-            <Slider label="Low" value={uvToPct(g.lo)} min={0} max={100} step={1} defaultValue={0} onChange={(v) => set({ lo: Math.min(v / 100, g.hi) })} onCommit={commit} />
-            <Slider label="High" value={uvToPct(g.hi)} min={0} max={100} step={1} defaultValue={100} onChange={(v) => set({ hi: Math.max(v / 100, g.lo) })} onCommit={commit} />
-            <Slider label="Low Falloff" value={uvToPct(g.loFeather)} min={0} max={100} step={1} defaultValue={10} onChange={(v) => set({ loFeather: v / 100 })} onCommit={commit} />
-            <Slider label="High Falloff" value={uvToPct(g.hiFeather)} min={0} max={100} step={1} defaultValue={10} onChange={(v) => set({ hiFeather: v / 100 })} onCommit={commit} />
+            <Slider label={t("Low")} value={uvToPct(g.lo)} min={0} max={100} step={1} defaultValue={0} onChange={(v) => set({ lo: Math.min(v / 100, g.hi) })} onCommit={commit} />
+            <Slider label={t("High")} value={uvToPct(g.hi)} min={0} max={100} step={1} defaultValue={100} onChange={(v) => set({ hi: Math.max(v / 100, g.lo) })} onCommit={commit} />
+            <Slider label={t("Low Falloff")} value={uvToPct(g.loFeather)} min={0} max={100} step={1} defaultValue={10} onChange={(v) => set({ loFeather: v / 100 })} onCommit={commit} />
+            <Slider label={t("High Falloff")} value={uvToPct(g.hiFeather)} min={0} max={100} step={1} defaultValue={10} onChange={(v) => set({ hiFeather: v / 100 })} onCommit={commit} />
           </Stack>
         </Section>
       </div>
@@ -763,7 +802,7 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
     return (
       <div className={cls.ranges}>
         <Section
-          title="Colour range"
+          title={t("Colour range")}
           right={
             <Button
               size="sm"
@@ -776,20 +815,20 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
                     : { activeTool: "mask", maskToolType: "colorRange", maskColorPicking: true },
                 )
               }
-              title="Pick a target colour from the image"
+              title={t("Pick a target colour from the image")}
             >
               <Row gap={4} align="center">
                 <PickerIcon size={12} />
                 <span className={cls.swatch} style={{ backgroundColor: swatch }} />
-                Pick
+                {t("Pick")}
               </Row>
             </Button>
           }
         >
           <Stack gap={2}>
-            <Slider label="Hue Range" value={uvToPct(g.hueRange)} min={0} max={100} step={1} defaultValue={15} onChange={(v) => set({ hueRange: v / 100 })} onCommit={commit} />
-            <Slider label="Sat Range" value={uvToPct(g.satRange)} min={0} max={100} step={1} defaultValue={30} onChange={(v) => set({ satRange: v / 100 })} onCommit={commit} />
-            <Slider label="Smoothness" value={uvToPct(g.smoothness)} min={0} max={100} step={1} defaultValue={25} onChange={(v) => set({ smoothness: v / 100 })} onCommit={commit} />
+            <Slider label={t("Hue Range")} value={uvToPct(g.hueRange)} min={0} max={100} step={1} defaultValue={15} onChange={(v) => set({ hueRange: v / 100 })} onCommit={commit} />
+            <Slider label={t("Sat Range")} value={uvToPct(g.satRange)} min={0} max={100} step={1} defaultValue={30} onChange={(v) => set({ satRange: v / 100 })} onCommit={commit} />
+            <Slider label={t("Smoothness")} value={uvToPct(g.smoothness)} min={0} max={100} step={1} defaultValue={25} onChange={(v) => set({ smoothness: v / 100 })} onCommit={commit} />
           </Stack>
         </Section>
       </div>
