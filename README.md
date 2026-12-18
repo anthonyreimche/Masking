@@ -1,11 +1,12 @@
 # Masking for Safelight
 
 The Develop **Masking** panel: local adjustments, confined to the parts of
-the photo you choose with brush, linear, radial, luminance range and colour
-range masks.
+the photo you choose with brush, linear, radial, path, luminance range and
+colour range masks.
 
 - **+ Create Mask** starts a mask. **Radial** and **Linear** are drawn by
-  dragging on the photo; **Brush** is painted. **Luminance Range** and
+  dragging on the photo; **Brush** is painted; **Path** is an outline you
+  click point by point. **Luminance Range** and
   **Colour Range** are made at once, from the photo's tones or colours.
 - Extensions can add kinds of their own, listed after these. Some, such as
   **Fuzzy Select**, take points: pick it, then click the photo to place
@@ -19,6 +20,14 @@ range masks.
 - A selected radial has handles: the centre moves it, the side handles size
   it (Alt about its centre, Shift keeping its shape), and the top handle
   turns it (Shift in 15° steps). A linear gradient's ends drag.
+- A path covers what its outline encloses. Click the photo to place its
+  points, then click the first point to close it. Drag a point to move it,
+  Alt-click it to delete it, and click the closed outline to add a point
+  there; clicking elsewhere starts another path in the same mask. Its
+  **Feather** softens the edge on both sides of the outline. Set its chip to
+  subtract to cut an area out of the rest of the mask, such as what a
+  selection caught by mistake. A photo's paths hold up to 128 points, and
+  they need the second processing or later. Needs Safelight 3.2.12.
 - While painting, **Size**, **Feather**, **Opacity** and **Flow** set the
   brush, and the brush shows at the middle of the photo while you drag them.
   **Erase**, or holding Alt, takes coverage away; Shift+click paints a
@@ -39,7 +48,7 @@ range masks.
 - A selected mask's **Coverage** tab lists its components. The chip in front
   of each cycles how it combines: added, subtracted or intersected. **+ Add
   Component** adds another; a range added to a mask confines it. The
-  selected component's settings show below: a radial's feather, a range's
+  selected component's settings show below: a radial's or path's feather, a range's
   low and high ends and falloff, a colour range's hue and saturation range,
   and **Pick** to take its colour from the photo. With Keyboard canvas
   editing on, radials and linear gradients can be placed by number.

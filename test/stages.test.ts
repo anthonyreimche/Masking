@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { DevelopParams, Mask, MaskComponent } from "../src/safelight";
-import { DEFAULT_MASK_PANELS, defaultMaskAdjustments } from "../src/masks";
+import { DEFAULT_MASK_PANELS, MAX_PATH_POINTS, defaultMaskAdjustments } from "../src/masks";
 import { masksStage, rasterChannels } from "../src/stages";
 import { DERIVE_CTX, PARAMS } from "./support/fake-api";
 
@@ -110,5 +110,69 @@ describe.each([1, 2] as const)("line %i", (line) => {
     expect(got.type.slice(0, 2)).toEqual([2, 2]);
     expect(got.ch.slice(0, 2)).toEqual([-1, 0]);
     expect(got.invert.slice(0, 2)).toEqual([0, 0]);
+  });
+});
+
+// A path (#396) on line 3: its points ride uPathPts, two to a row, and the
+// program tells inside its closed outline from outside, feathered across it.
+describe("paths", () => {
+  const square = [
+    { x: 0.2, y: 0.2 },
+    { x: 0.8, y: 0.2 },
+    { x: 0.8, y: 0.8 },
+    { x: 0.2, y: 0.8 },
+  ];
+  const path = (id: string, over: Partial<NonNullable<MaskComponent["path"]>> = {}): MaskComponent => ({
+    id,
+    kind: "path",
+    mode: "subtract",
+    invert: false,
+    path: { points: square, feather: 0.5, closed: true, ...over },
+  });
+  const geometry = (line: 1 | 2 | 3, masks: Mask[]) => {
+    const values = masksStage(line).derive?.(params(masks), DERIVE_CTX) ?? {};
+    const at = (key: string) => values[key] as number[];
+    return { type: at("uCompType"), a: at("uCompGeoA"), b: at("uCompGeoB"), points: at("uPathPts"), ch: at("uCompBrushCh") };
+  };
+
+  it("declares their points on line 3, within an official stage's 256", () => {
+    const uniform = masksStage(3).uniforms.find((u) => u.key === "uPathPts");
+    expect(uniform).toMatchObject({ glslType: "vec4", length: MAX_PATH_POINTS / 2 });
+    expect(uniform?.length).toBeLessThanOrEqual(256);
+    expect(masksStage(3).helpers).toContain("} else if (type == 6) {");
+  });
+
+  it("places each closed path's points in turn, with where they start, how many and how far its feather reaches", () => {
+    const tri = [{ x: 0.1, y: 0.1 }, { x: 0.3, y: 0.1 }, { x: 0.2, y: 0.4 }];
+    const got = geometry(3, [mask("m1", [brush("b1"), path("p1")]), mask("m2", [path("p2", { points: tri, feather: 1 })])]);
+    expect(got.type.slice(0, 3)).toEqual([2, 6, 6]);
+    expect(got.a.slice(4, 12)).toEqual([0, 4, 0, 0, 4, 3, 0, 0]);
+    expect(got.b[4]).toBeCloseTo(0.125 * 0.25, 9);
+    expect(got.b[8]).toBeCloseTo(0.125, 9);
+    expect(got.points.slice(0, 14)).toEqual([0.2, 0.2, 0.8, 0.2, 0.8, 0.8, 0.2, 0.8, 0.1, 0.1, 0.3, 0.1, 0.2, 0.4]);
+    expect(got.points).toHaveLength(MAX_PATH_POINTS * 2);
+  });
+
+  it("draws nothing for an open path, or one with too few points", () => {
+    const got = geometry(3, [mask("m1", [path("open", { closed: false }), path("two", { points: square.slice(0, 2) }), path("p")])]);
+    expect(got.type.slice(0, 3)).toEqual([2, 2, 6]);
+    expect(got.ch.slice(0, 3)).toEqual([-1, -1, -1]);
+    expect(got.a.slice(8, 10)).toEqual([0, 4]);
+  });
+
+  it("gives a path past the room left no points, and the next that fits its own", () => {
+    const many = Array.from({ length: MAX_PATH_POINTS - 3 }, (_, i) => ({ x: i / MAX_PATH_POINTS, y: (i % 2) * 0.5 }));
+    const got = geometry(3, [mask("m1", [path("big", { points: many }), path("square"), path("tri", { points: square.slice(0, 3) })])]);
+    expect(got.type.slice(0, 3)).toEqual([6, 2, 6]);
+    expect(got.a.slice(8, 10)).toEqual([MAX_PATH_POINTS - 3, 3]);
+    expect(rasterChannels([mask("m1", [path("p")])])).toEqual({});
+  });
+
+  it.each([1, 2] as const)("draws nothing on line %i, which has no points", (line) => {
+    const got = geometry(line, [mask("m1", [path("p")])]);
+    expect(got.type[0]).toBe(2);
+    expect(got.ch[0]).toBe(-1);
+    expect(got.points).toBeUndefined();
+    expect(masksStage(line).helpers).not.toContain("pathPoint");
   });
 });

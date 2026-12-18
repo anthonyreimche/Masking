@@ -5,8 +5,9 @@
 
 // The mask tool on the canvas: the canvas tool this extension holds while a
 // mask tool is armed. A drag draws a radial or linear component, or paints a
-// brush one; the selected component's handles move, size and turn it; with
-// the colour range eyedropper on, a click picks the range's target colour.
+// brush one; clicks place a path's points; the selected component's handles
+// move, size and turn it; with the colour range eyedropper on, a click picks
+// the range's target colour.
 // Components live in source UV and are drawn through the photo's transform
 // onto the region the canvas shows.
 
@@ -14,6 +15,7 @@ import type { ComponentType, PointerEvent as ReactPointerEvent } from "react";
 import { React, api } from "./rt";
 import type { ActionClaim, CanvasTool, CropRect, Mask, MaskComponent, OverlayRect, RadialMaskGeo, RegisteredMaskComponentKind } from "./safelight";
 import { DEFAULT_MASK_PANELS, defaultColorRange, defaultMaskAdjustments } from "./masks";
+import { PATH_FEATHER, closesAt, edgeAt, movePoint, pointAt, roomForPathPoint, withPointAt, withoutPoint } from "./path";
 import { buildForwardTransform, buildInverseTransform, mat3Apply, type Mat3 } from "./transform";
 import {
   addBrushDab,
@@ -57,7 +59,7 @@ type HandleId =
   | "linear-p0"
   | "linear-p1";
 
-type DragKind = "create-radial" | "create-linear" | "brush" | "extension" | HandleId;
+type DragKind = "create-radial" | "create-linear" | "brush" | "extension" | "path-point" | HandleId;
 
 interface DragState {
   kind: DragKind;
@@ -66,6 +68,8 @@ interface DragState {
   downSrc: { x: number; y: number };
   lastDab?: { x: number; y: number };
   fromCenter?: boolean;
+  /** The path point a "path-point" drag moves. */
+  point?: number;
   /** The history step a click ends with. */
   commitLabel?: string;
 }
@@ -154,6 +158,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   const { activeTool, maskToolType, selectedMaskId, selectedComponentId, maskColorPicking } = tool;
   const [pointer] = React.useState(pointerStore);
   const [hovered, setHovered] = React.useState<HandleId | null>(null);
+  const [hoveredPoint, setHoveredPoint] = React.useState<number | null>(null);
   const dragRef = React.useRef<DragState | null>(null);
   // Last brush point, kept across strokes for Shift+click straight lines.
   const lastBrushPt = React.useRef<{ x: number; y: number } | null>(null);
@@ -182,6 +187,8 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
 
   const selectedMask = masks.find((m) => m.id === selectedMaskId) ?? null;
   const selectedComp = selectedMask?.components.find((c) => c.id === selectedComponentId) ?? null;
+  const selectedPath = selectedComp?.kind === "path" ? (selectedComp.path ?? null) : null;
+  const pathOnScreen = (): { x: number; y: number }[] => selectedPath?.points.map((p) => toScreen(p.x, p.y)) ?? [];
 
   function hitSelectedComponent(px: number, py: number): HandleId | null {
     const c = selectedComp;
@@ -246,6 +253,59 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
     void store().commitEdit("Colour Range Pick");
   }
 
+  // A press for a path: on the selected path's point it moves the point,
+  // deletes it with Alt, or closes the outline at its first; on a closed
+  // outline it adds a point there; with Path armed it places the open
+  // outline's next point, or starts a path. A point placed is dragged until
+  // release. False when the press is no path's.
+  function pressPath(e: ReactPointerEvent, t: MaskTool, px: number, py: number, down: { x: number; y: number }): boolean {
+    const room = roomForPathPoint(masks);
+    if (selectedMask && selectedComp && selectedPath) {
+      const at = { kind: "path-point" as const, maskId: selectedMask.id, compId: selectedComp.id, downSrc: down };
+      const screen = pathOnScreen();
+      const hit = pointAt(screen, px, py, HIT);
+      if (hit >= 0 && e.altKey) {
+        if (selectedPath.points.length > 1) updateComponent(at.maskId, at.compId, { path: withoutPoint(selectedPath, hit) });
+        else removeComponent(at.maskId, at.compId);
+        void store().commitEdit("Delete Path Point");
+        return true;
+      }
+      if (hit >= 0 && closesAt(selectedPath, hit)) {
+        updateComponent(at.maskId, at.compId, { path: { ...selectedPath, closed: true } });
+        void store().commitEdit("Close Path");
+        return true;
+      }
+      if (hit >= 0) {
+        dragRef.current = { ...at, point: hit, commitLabel: "Move Path Point" };
+        return true;
+      }
+      const edge = selectedPath.closed ? edgeAt(screen, px, py, HIT) : -1;
+      if (edge >= 0 || (!selectedPath.closed && maskToolType === "path")) {
+        if (!room) return true;
+        const index = edge >= 0 ? edge : selectedPath.points.length;
+        updateComponent(at.maskId, at.compId, { path: withPointAt(selectedPath, index, down) });
+        dragRef.current = { ...at, point: index, commitLabel: "Add Path Point" };
+        return true;
+      }
+    }
+    if (maskToolType !== "path") return false;
+    if (!room) return true;
+    const comp: MaskComponent = {
+      id: genId("comp"),
+      kind: "path",
+      mode: t.maskCompMode,
+      invert: false,
+      path: { points: [down], feather: PATH_FEATHER, closed: false },
+    };
+    const target = resolveTarget(t);
+    let maskId = target;
+    if (target === "new") maskId = newMaskWith(comp);
+    else addComponent(target, comp);
+    setMaskTool({ maskAddTarget: "current" });
+    dragRef.current = { kind: "path-point", maskId, compId: comp.id, downSrc: down, point: 0, commitLabel: "Add Path Point" };
+    return true;
+  }
+
   // A click with an extension's kind armed: its point goes to the selected
   // component of that kind, or starts a component (in a new mask, or the
   // selected one). A click off the photo, or a kind not registered, does nothing.
@@ -284,6 +344,8 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
       void pickColour(selectedMask.id, selectedComp.id, px, py);
       return;
     }
+
+    if (pressPath(e, t, px, py, down)) return;
 
     // Editing an existing component's handle wins.
     const handle = hitSelectedComponent(px, py);
@@ -378,7 +440,11 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
     const d = dragRef.current;
     if (!d) {
       // Hover feedback on the selected component's handles.
-      if (activeTool === "mask") setHovered(hitSelectedComponent(px, py));
+      if (activeTool === "mask") {
+        setHovered(hitSelectedComponent(px, py));
+        const point = pointAt(pathOnScreen(), px, py, HIT);
+        setHoveredPoint(point >= 0 ? point : null);
+      }
       return;
     }
     const cur = toSource(px, py);
@@ -485,6 +551,10 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
         updateComponent(d.maskId, d.compId, { linear: { ...c.linear, x1: p.x, y1: p.y } });
         break;
       }
+      case "path-point": {
+        if (c?.path && d.point !== undefined) updateComponent(d.maskId, d.compId, { path: movePoint(c.path, d.point, cur) });
+        break;
+      }
       case "brush": {
         const t = maskTool();
         const last = d.lastDab ?? d.downSrc;
@@ -560,10 +630,11 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
             forward={forward}
             imageAspect={imageAspect}
             kinds={kinds}
+            hoveredPoint={hoveredPoint}
           />
         )}
       </svg>
-      <ToolCursors pointer={pointer} />
+      <ToolCursors pointer={pointer} pathEnd={activeTool === "mask" && selectedPath && !selectedPath.closed ? pathOnScreen().at(-1) : undefined} />
     </div>
   );
 }
@@ -578,9 +649,11 @@ interface MaskOutlinesProps {
   forward: Mat3;
   imageAspect: number;
   kinds: readonly RegisteredMaskComponentKind[];
+  /** The selected path's point under the pointer. */
+  hoveredPoint: number | null;
 }
 
-function MaskOutlines({ masks, selectedMaskId, selectedComponentId, hovered, rect, crop, forward, imageAspect, kinds }: MaskOutlinesProps) {
+function MaskOutlines({ masks, selectedMaskId, selectedComponentId, hovered, rect, crop, forward, imageAspect, kinds, hoveredPoint }: MaskOutlinesProps) {
   const { toScreen, radialHandle, rotatedEllipsePoints } = maskView(rect, crop, forward, imageAspect);
   const { HandleDot, HandleLine, HandleShape } = api.develop;
   return (
@@ -625,6 +698,15 @@ function MaskOutlines({ masks, selectedMaskId, selectedComponentId, hovered, rec
               </g>
             );
           }
+          if (c.kind === "path" && c.path) {
+            const points = c.path.points.map((p) => toScreen(p.x, p.y));
+            return (
+              <g key={key}>
+                <HandleShape points={points} closed={c.path.closed} dashed={sub} selected={selComp} />
+                {selComp && points.map((p, i) => <HandleDot key={i} data-path-point="" at={p} hot={hoveredPoint === i} selected />)}
+              </g>
+            );
+          }
           if (c.kind === "extension" && c.extension && selComp) {
             const { type, values } = c.extension;
             const markers = kinds.find((k) => k.type === type)?.markers?.(values) ?? [];
@@ -659,10 +741,20 @@ let MemoOutlines: ComponentType<MaskOutlinesProps> | null = null;
 // with the React the host injects.
 const memoOutlines = () => (MemoOutlines ??= React.memo(MaskOutlines));
 
-// Re-renders on every pointer move, so it holds only what follows the pointer.
-function ToolCursors({ pointer }: { pointer: PointerStore }) {
+// Re-renders on every pointer move, so it holds only what follows the pointer:
+// the brush's ring, or the line from an open path's last point (`pathEnd`) to
+// where the next would go.
+function ToolCursors({ pointer, pathEnd }: { pointer: PointerStore; pathEnd?: { x: number; y: number } }) {
   const { at } = React.useSyncExternalStore(pointer.subscribe, pointer.get);
   const { activeTool, maskToolType, brushErase, maskCompMode, brushSize, brushFeather, brushPreview } = useMaskTool();
+  if (pathEnd && at) {
+    const { HandleLine } = api.develop;
+    return (
+      <svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}>
+        <HandleLine data-path-next="" from={pathEnd} to={{ x: at.x, y: at.y }} dashed />
+      </svg>
+    );
+  }
   if (activeTool !== "mask" || maskToolType !== "brush") return null;
   const { BrushCursor } = api.develop;
   return (

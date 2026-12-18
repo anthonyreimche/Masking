@@ -27,7 +27,7 @@ HTMLElement.prototype.setPointerCapture ??= () => {};
 const LINE_HASHES: Record<Line, string> = {
   1: "19474e2690a267a8dd81dbc3a248c6831f990c9673629fb9842cb27368d92fbc",
   2: "84c45658aa749f02ef686b98dda4249aed77bce8383c9763d3b712f462d15667",
-  3: "0037c554a3121d31019caa616d878ce2b31c7dfba58e220498f125910b5bfe7b",
+  3: "40f3d367f1da73f73478bbb7dcf06a2c0b8a40cac8cc352345789242c9d4d6d6",
 };
 
 type StageText = ProcessingStageContribution & { defines?: Record<string, number>; patch?: unknown };
@@ -232,6 +232,7 @@ describe("the panel", () => {
       "Radial",
       "Linear",
       "Brush",
+      "Path",
       "Luminance Range",
       "Colour Range",
     ]);
@@ -242,7 +243,7 @@ describe("the panel", () => {
     draw();
     fireEvent.click(button("+ Create Mask ▾"));
     const items = rig.menu()!.items.filter((i) => i !== "separator");
-    expect(items.map((i) => i.icon)).toEqual(["◯", "▤", "✎", "◐", "⬤"]);
+    expect(items.map((i) => i.icon)).toEqual(["◯", "▤", "✎", "⬠", "◐", "⬤"]);
   });
 
   it("lets core close the menu: Escape, a scroll or a click away", () => {

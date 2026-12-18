@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { activate, deactivate } from "../src/index";
 import { React } from "../src/rt";
 import type { DevelopParams, Mask, MaskComponent, MaskPanelEntry, RegisteredMaskComponentKind } from "../src/safelight";
-import { DEFAULT_MASK_PANELS, MAX_MASKS, defaultColorRange, defaultLumRange, defaultMaskAdjustments } from "../src/masks";
+import { DEFAULT_MASK_PANELS, MAX_MASKS, MAX_PATH_POINTS, defaultColorRange, defaultLumRange, defaultMaskAdjustments } from "../src/masks";
 import { MasksPanel } from "../src/MasksPanel";
 import { MAX_EXTENSION_MASK_COMPONENTS, type MaskTool, setMaskTool } from "../src/state";
 import manifest from "../safelight.json";
@@ -57,7 +57,10 @@ const EVERY_KIND: MaskComponent[] = [
   { id: "c-colour", kind: "colorRange", mode: "add", invert: false, colorRange: defaultColorRange() },
   { id: "c-fuzzy", kind: "extension", mode: "add", invert: false, extension: { type: FUZZY.type, values: { seeds: [] } } },
   { id: "c-gone", kind: "extension", mode: "add", invert: false, extension: { type: "gone.kind", values: {} } },
+  { id: "c-path", kind: "path", mode: "subtract", invert: false, path: { points: [{ x: 0.1, y: 0.1 }, { x: 0.9, y: 0.1 }, { x: 0.5, y: 0.9 }], feather: 0.1, closed: true } },
 ];
+
+const PATH = EVERY_KIND[EVERY_KIND.length - 1];
 
 const mask = (id: string, components: MaskComponent[], over: Partial<Mask> = {}): Mask => ({
   id,
@@ -120,8 +123,14 @@ const STATES: State[] = [
     press: "+ Create Mask ▾",
   },
   { params: { masks: Array.from({ length: MAX_MASKS }, (_, i) => mask(`m${i}`, [radial(`c${i}`)])) } },
-  ...["brush", "radial", "linear", "colorRange", FUZZY.type, "gone.kind"].flatMap((maskToolType) =>
+  ...["brush", "radial", "linear", "path", "colorRange", FUZZY.type, "gone.kind"].flatMap((maskToolType) =>
     (["add", "subtract"] as const).map((maskCompMode): State => ({ tool: { activeTool: "mask", maskToolType, maskCompMode } })),
+  ),
+  ...[EVERY_KIND, [{ ...PATH, path: { points: Array.from({ length: MAX_PATH_POINTS }, () => ({ x: 0, y: 0 })), feather: 0, closed: false } }]].map(
+    (components): State => ({
+      params: { masks: [mask("m1", components)] },
+      tool: { activeTool: "mask", maskToolType: "path", selectedMaskId: "m1", selectedComponentId: "c-path" },
+    }),
   ),
   ...EVERY_KIND.map((c): State => ({
     params: { masks: [mask("m1", EVERY_KIND)] },
@@ -152,7 +161,8 @@ describe("Masking in other languages", () => {
   it("declares the languages it ships, and needs the Safelight that reads them", () => {
     const files = readdirSync(LOCALES).map((f) => f.replace(/\.json$/, "")).sort();
     expect([...manifest.languages.available].sort()).toEqual(files);
-    expect(manifest.minAppVersion).toBe("3.2.11");
+    const [major, minor, patch] = manifest.minAppVersion.split(".").map(Number);
+    expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(3_002_011);
   });
 
   it("translates every key it shows, in every language, with the same placeholders", () => {

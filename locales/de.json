@@ -65,5 +65,9 @@
   "Pick": "Aufnehmen",
   "Hue Range": "Farbtonbereich",
   "Sat Range": "Sättigungsbereich",
-  "Smoothness": "Glättung"
+  "Smoothness": "Glättung",
+  "Path": "Pfad",
+  "Click the photo to place points, then the first point to close": "Klicken Sie auf das Foto, um Punkte zu setzen, dann auf den ersten Punkt, um zu schließen",
+  "Drag a point to move it, Alt-click to delete it, click the outline to add one": "Ziehen Sie einen Punkt, um ihn zu verschieben, Alt-Klick löscht ihn, ein Klick auf die Kontur fügt einen hinzu",
+  "A photo holds at most {max} path points": "Ein Foto enthält höchstens {max} Pfadpunkte"
 }

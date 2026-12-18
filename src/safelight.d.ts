@@ -4,7 +4,7 @@
 //
 // Import its types with `import type`. It declares a few of the host's
 // functions for their types only; reach those through `api`.
-// Safelight 3.2.10. GPL-3.0-only.
+// Safelight 3.2.11. GPL-3.0-only.
 
 import type { ButtonHTMLAttributes, CSSProperties, ComponentType, DOMAttributes, DragEvent, InputHTMLAttributes, JSX, KeyboardEvent, MemoExoticComponent, MouseEvent, MouseEventHandler, ReactNode, Ref, RefObject, TextareaHTMLAttributes } from "react";
 import type { StoreApi, UseBoundStore } from "zustand";
@@ -1320,7 +1320,8 @@ export interface StageTextureProviderOptions {
      *  view, thumbnails and headless renders draw, which is asked for with it
      *  false. For a variant that is costly at an export's size and enough at
      *  the screen's, such as another photo drawn whole. Dropping a variant drops
-     *  both. Needs Safelight 3.2.10. */
+     *  both. An export's copy is let go once no export draws with it (3.2.11).
+     *  Needs Safelight 3.2.10. */
     exportCopies?: boolean;
 }
 
@@ -2199,7 +2200,11 @@ export interface WindowContribution {
 /** Identity of the panel a global header accessory is decorating. */
 export interface PanelHeaderContext {
     panelId: string;
+    /** As the header shows it, in the interface's language. */
     title: string;
+    /** As its extension registered it, in English: for text that is saved, such
+     *  as an Undo step's name. Needs Safelight 3.2.11. */
+    registeredTitle: string;
     /** Dock module the panel defaults into, if known. */
     module?: ModuleId;
     /** The extension that registered the panel ("host"/"core.*" for built-ins). */
@@ -2214,6 +2219,11 @@ export interface PanelHeaderContext {
      *  (PanelContribution.switch), so an accessory offering an on/off of its own
      *  can leave that panel out. Needs Safelight 3.2.10. */
     hasSwitch: boolean;
+    /** In 3.2.11 only, the tone mapper a photo drew with while a tone-mapper
+     *  panel was previewed off. Null from 3.2.12: such a panel previews off as
+     *  its tone mapper at its defaults, keeping the photo's pick.
+     *  @deprecated Always null. */
+    offTransform: string | null;
 }
 
 /** A control rendered in EVERY panel's dock header (to the left of the title),
@@ -2456,15 +2466,28 @@ export interface SafelightAPI {
         /** Fires when any of this extension's settings change (any window). */
         onChange(cb: (key: string, value: unknown) => void): () => void;
     };
-    /** This extension's translations: locales/<code>.json, keyed by the English
-     *  text, read before activate. A key no file has shows as English, its
-     *  placeholders filled. Registered text (titles, settings) is translated by
-     *  Safelight under the same English keys. Needs Safelight 3.2.11. */
+    /** Your own translations. Declare `languages` in safelight.json and ship
+     *  locales/<code>.json files of flat keys: text with {name} placeholders, or
+     *  plural forms picked by a `count` value ({ "one": "{count} photo",
+     *  "other": "{count} photos" }, with "=0"-style exact forms). They are read
+     *  before activate runs, in the app's language, then your `fallback`, then
+     *  English; a key none has is taken as English text, so messages can be
+     *  keyed by their English. Text you register (panel
+     *  titles, settings labels, shortcut names and the like) stays in English:
+     *  Safelight looks it up in the same files under that English text and
+     *  switches it with the language. Needs Safelight 3.2.11. */
     i18n: {
+        /** `key` in the app's language, its placeholders filled from `values`. */
         t(key: string, values?: Readonly<Record<string, string | number>>): string;
+        /** React hook: `t`, re-rendering the component when the language changes. */
         useT(): (key: string, values?: Readonly<Record<string, string | number>>) => string;
+        /** The app's language as a BCP 47 code, e.g. "fr" or "zh-Hant". */
         language(): string;
+        /** React hook: the app's language, re-rendering when it changes. */
         useLanguage(): string;
+        /** Calls `listener` with the new language once your files for it are
+         *  read, e.g. to redraw text drawn outside React, such as on a canvas.
+         *  Returns the unsubscribe. */
         onChange(listener: (language: string) => void): () => void;
     };
     /** Reusable UI building blocks, typed with each core component's actual
@@ -4517,10 +4540,24 @@ export interface ExtensionManifest {
      *  16. Ids under `core` or `safelight` are ignored unless this is an official
      *  extension. Needs Safelight 3.2.6. */
     supersedes?: string[];
+    /** The languages the extension's own text comes in: one flat JSON file per
+     *  language at locales/<code>.json (BCP 47 codes such as "en", "fr",
+     *  "zh-Hant"), read through api.i18n. When the app's language isn't among
+     *  them, `fallback` is used, then English. Needs Safelight 3.2.11. */
+    languages?: ExtensionLanguages;
     /** Where Safelight installed it from, as Safelight wrote it beside the files
      *  (never read from the manifest itself). Missing for a dev-folder copy and
      *  for installs made before Safelight 3.2.10. */
     installedFrom?: InstallOrigin;
+}
+
+/** safelight.json's `languages`: the codes of the files in locales/, and the
+ *  one to use when the app's language isn't among them. */
+export interface ExtensionLanguages {
+    /** One of `available`. Without it, a language the extension lacks falls
+     *  back to English. */
+    fallback?: string;
+    available: string[];
 }
 
 /** Where Safelight installed an extension from. */
@@ -4963,6 +5000,10 @@ export interface ExportPreset {
 /** The app's Preferences. Read them with useSettings, write them with
  *  api.appSettings.update. */
 export interface AppSettings {
+    /** The interface's language, as the person set it: "system" or a code of a
+     *  language Safelight has. Read the language in use with
+     *  api.i18n.useLanguage() rather than here. Needs Safelight 3.2.11. */
+    language: "system" | "en" | "fr" | "de" | "zh-Hans" | "zh-Hant";
     /** Whole-UI zoom (0.8–2.0). */
     uiScale: number;
     reduceMotion: boolean;
@@ -5012,6 +5053,9 @@ export interface AppSettings {
     /** Floating dock panels can be given a height by their bottom edge and
      *  corner. Needs Safelight 3.2.8. */
     floatPanelHeight: boolean;
+    /** A dot marks a dock panel whose effect changes the open photo, or a
+     *  selected one in the Library. Needs Safelight 3.2.11. */
+    panelEffectDots: boolean;
     /** What `Section` does with its body while its `enabled` is false:
      *  "hide", the default, or "dim", greyed out and out of reach. Preferences ▸
      *  Interface ▸ Switched-off effects. Needs Safelight 3.2.10. */
@@ -7039,7 +7083,7 @@ export interface MaskAdjustments {
     sharpness: number;
 }
 
-export type MaskType = "linear" | "radial" | "brush";
+export type MaskType = "linear" | "radial" | "brush" | "path";
 
 export interface BrushDab {
     x: number;
@@ -7073,6 +7117,18 @@ export interface RadialMaskGeo {
 export interface BrushMaskGeo {
     dabs: BrushDab[];
     feather: number;
+}
+
+/** An outline drawn point by point, in source-UV. It covers what it encloses
+ *  once closed; feather (0..1) softens its edge on both sides. Needs
+ *  Safelight 3.2.12. */
+export interface PathMaskGeo {
+    points: {
+        x: number;
+        y: number;
+    }[];
+    feather: number;
+    closed: boolean;
 }
 
 export interface LumRangeGeo {
@@ -7110,6 +7166,7 @@ export interface MaskComponent {
     linear?: LinearMaskGeo;
     radial?: RadialMaskGeo;
     brush?: BrushMaskGeo;
+    path?: PathMaskGeo;
     lumRange?: LumRangeGeo;
     colorRange?: ColorRangeGeo;
     extension?: MaskComponentExtension;
@@ -7704,7 +7761,9 @@ export interface HistorySection {
 // src/extensions/api/components.ts
 
 export interface PanelProps {
-    /** Where whether it is open is kept; the title when left out (Safelight 3.2.11). */
+    /** Names where whether it is open is kept; the title when left out. Give
+     *  one (such as the English title) when the title is translated, so a
+     *  language switch keeps it. Needs Safelight 3.2.11. */
     id?: string;
     title: string;
     defaultOpen?: boolean;
@@ -7872,6 +7931,11 @@ export interface CurveEditorProps {
     compact?: boolean;
     /** Show the selected point's In/Out row even without keyboard canvas editing. */
     showPointValues?: boolean;
+    /** The photo's histogram, such as Develop's `histogram`, drawn faintly
+     *  behind the grid: the luma under the RGB curve and each colour channel's
+     *  own under R, G and B. While it shows, the curve takes a halo in the
+     *  panel's surface colour. Needs Safelight 3.2.12. */
+    histogram?: HistogramData | null;
 }
 
 /** Callbacks take the photo id, so one stable function serves every cell. */
@@ -8112,6 +8176,9 @@ export interface SegmentedControlProps {
     /** Every option dimmed and out of reach of the pointer and keyboard; their
      *  tooltips still show. Needs Safelight 3.2.9. */
     disabled?: boolean;
+    /** Names the options as a group to a screen reader, such as "Mode". Needs
+     *  Safelight 3.2.10. */
+    ariaLabel?: string;
 }
 
 export interface TabOption {
@@ -8156,8 +8223,23 @@ export interface ColourSwatchesProps {
     /** Every swatch dimmed and out of reach of the pointer and keyboard; their
      *  tooltips still show. */
     disabled?: boolean;
-    /** Names the row as a group to a screen reader. */
+    /** Names the row as a radio group to a screen reader. */
     ariaLabel?: string;
+}
+
+/** A coloured marker, such as a colour label, a mixer's colour or a status:
+ *  a thin ring in its colour, filled only for the one that is chosen or on.
+ *  Needs Safelight 3.2.11. */
+export interface ColourMarkProps {
+    /** Any CSS colour, a theme token's var() included. */
+    colour: string;
+    /** Filled in its colour: the chosen or active one. */
+    filled?: boolean;
+    /** Its width and height in px; 10 by default. */
+    size?: number;
+    /** A tooltip. The mark itself is hidden from a screen reader, so name what
+     *  it marks in the control or text beside it. */
+    title?: string;
 }
 
 /** A hex colour as a small swatch that opens a picker in a popover. Needs
@@ -8586,18 +8668,27 @@ export interface UIKit {
      *  and a mixed state for a choice that holds for only some of what it
      *  covers. Needs Safelight 3.2.9. */
     Checkbox: (props: CheckboxProps) => JSX.Element;
+    /** A row of options, one chosen. It is a radio group: one tab stop, and
+     *  from 3.2.10 the arrow keys, Home and End move through the options and
+     *  choose, so they never step the photo while an option has focus. */
     SegmentedControl: (props: SegmentedControlProps) => JSX.Element;
     /** A tab strip over a view, the chosen tab underlined in the accent; see
      *  TabsProps. Needs Safelight 3.2.10. */
     Tabs: (props: TabsProps) => JSX.Element;
     /** The eyedropper button, core's icon and the label "Picker". Needs Safelight 3.2.10. */
     PickerButton: (props: PickerButtonProps) => JSX.Element;
-    /** A row of colour swatches, one chosen. Needs Safelight 3.2.10. */
+    /** A row of colour swatches, one chosen: a radio group like
+     *  `SegmentedControl`. Needs Safelight 3.2.10. */
     ColourSwatches: (props: ColourSwatchesProps) => JSX.Element;
     /** A hex colour as a small swatch that shows it at its own opacity and
      *  opens a picker in a popover, with an opacity bar for `alpha`. Needs
      *  Safelight 3.2.10. */
     ColourSwatchPicker: (props: ColourSwatchPickerProps) => JSX.Element;
+    /** A coloured marker: a ring in its colour, filled when `filled`, as
+     *  `ColourSwatches` and the colour labels draw theirs. Use it for any
+     *  coloured dot, so colour stays a thin line beside the photo. Needs
+     *  Safelight 3.2.11. */
+    ColourMark: (props: ColourMarkProps) => JSX.Element;
     Field: (props: FieldProps) => JSX.Element;
     Section: (props: SectionProps) => JSX.Element | null;
     Card: (props: CardProps) => JSX.Element;
@@ -8613,7 +8704,12 @@ export interface UIKit {
      *  `notify`. Needs Safelight 3.2.9. */
     Callout: (props: CalloutProps) => JSX.Element;
     /** A list of `ListRow`s, as an ordered list with 2px between rows. Needs
-     *  Safelight 3.2.9. */
+     *  Safelight 3.2.9. From 3.2.10 it is a grid to the keyboard: one tab stop,
+     *  ↑/↓ to the next or previous row (a group's header included), Home and
+     *  End to the first and last, ←/→ along a row's switch, main button,
+     *  actions and ✕. A focused row keeps those keys from the app, so they
+     *  never step the photo; leave them to the List rather than handling them
+     *  on the rows. */
     List: (props: ListProps) => JSX.Element;
     /** A row in a panel's list, such as a history step, a preset, a keyword
      *  with its count or a mask layer: one main button holding the label, with

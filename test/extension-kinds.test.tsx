@@ -122,6 +122,7 @@ describe("the menus", () => {
       "Radial",
       "Linear",
       "Brush",
+      "Path",
       "Luminance Range",
       "Colour Range",
       "Fuzzy Select",
@@ -144,7 +145,7 @@ describe("the menus", () => {
     boot({ kindsApi: false });
     render(<MasksPanel />);
     fireEvent.click(button("+ Create Mask ▾"));
-    expect(screen.getAllByRole("menuitem")).toHaveLength(5);
+    expect(screen.getAllByRole("menuitem")).toHaveLength(6);
     expect(screen.getAllByRole("separator")).toHaveLength(1);
   });
 

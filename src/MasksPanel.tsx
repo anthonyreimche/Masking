@@ -22,7 +22,8 @@ import type {
   RegisteredMaskComponentKind,
   SafelightAPI,
 } from "./safelight";
-import { MAX_MASKS, defaultMaskAdjustments } from "./masks";
+import { MAX_MASKS, MAX_PATH_POINTS, defaultMaskAdjustments } from "./masks";
+import { roomForPathPoint } from "./path";
 import {
   addExtensionComponent,
   addRangeComponent,
@@ -44,11 +45,12 @@ import {
 } from "./state";
 import { cls } from "./styles";
 
-// Tools that create a component by dragging on the canvas.
+// Tools that create a component on the canvas: by dragging, or a path by clicks.
 const GEO_TOOLS: { type: MaskType; label: string }[] = [
   { type: "radial", label: "Radial" },
   { type: "linear", label: "Linear" },
   { type: "brush", label: "Brush" },
+  { type: "path", label: "Path" },
 ];
 // Parametric ranges: created instantly (no canvas drag).
 const RANGE_TOOLS: { kind: "lumRange" | "colorRange"; label: string }[] = [
@@ -60,6 +62,7 @@ const KIND_ICON: Record<MaskType | "lumRange" | "colorRange", string> = {
   radial: "◯",
   linear: "▤",
   brush: "✎",
+  path: "⬠",
   lumRange: "◐",
   colorRange: "⬤",
 };
@@ -67,6 +70,7 @@ const KIND_LABEL: Record<MaskType | "lumRange" | "colorRange", string> = {
   radial: "Radial",
   linear: "Linear",
   brush: "Brush",
+  path: "Path",
   lumRange: "Luminance",
   colorRange: "Colour",
 };
@@ -263,23 +267,29 @@ export function MasksPanel() {
     setMenu({ pick, x: r.left, y: r.bottom });
   };
 
-  // Why the extension kinds can't be picked now, if they can't.
-  const extensionHold = firstProcessing
+  // Why a path, or the extension kinds, can't be picked now, if they can't:
+  // the first processing's program draws neither.
+  const needsCurrent = firstProcessing
     ? t("Needs the current processing: use {label} on this photo first", { label: updateProcessing })
-    : countExtensionComponents(masks) >= MAX_EXTENSION_MASK_COMPONENTS
+    : undefined;
+  const extensionHold =
+    needsCurrent ??
+    (countExtensionComponents(masks) >= MAX_EXTENSION_MASK_COMPONENTS
       ? t("A photo holds at most {max} of these", { max: MAX_EXTENSION_MASK_COMPONENTS })
-      : undefined;
+      : undefined);
   // The extension kind the click tool is armed with, while it is.
   const armedKind = masking ? registered(kinds, maskToolType) : undefined;
   const drawMode = maskCompMode === "subtract" ? "subtract" : "add";
   const toolHow =
     maskToolType === "brush"
       ? t(drawMode === "subtract" ? "Paint to subtract" : "Paint to add")
-      : maskToolType === "colorRange"
-        ? t("Click the photo to pick the target colour")
-        : armedKind
-          ? t("Click the photo to place a point")
-          : t(DRAG_HOW[drawMode][maskToolType] ?? DRAG_ANY[drawMode]);
+      : maskToolType === "path"
+        ? pathHow(selectedComp, roomForPathPoint(masks), t)
+        : maskToolType === "colorRange"
+          ? t("Click the photo to pick the target colour")
+          : armedKind
+            ? t("Click the photo to place a point")
+            : t(DRAG_HOW[drawMode][maskToolType] ?? DRAG_ANY[drawMode]);
 
   const notApplied = (def: MaskPanelEntry): boolean => olderProcessing && def.extensionParams;
   const activeDefs = selected ? panelDefs.filter((d) => selected.panels.includes(d.id)) : [];
@@ -317,7 +327,7 @@ export function MasksPanel() {
     setMaskTool({ selectedMaskId: m.id, selectedComponentId: c.id });
     const extension = c.extension ? registered(kinds, c.extension.type) : undefined;
     const armed =
-      c.kind === "radial" || c.kind === "linear" || c.kind === "brush"
+      c.kind === "radial" || c.kind === "linear" || c.kind === "brush" || c.kind === "path"
         ? c.kind
         : extension && !madeFromMenu(extension)
           ? extension.type
@@ -357,7 +367,7 @@ export function MasksPanel() {
         >
           {`+ ${t("Create Mask")} ▾`}
         </Button>
-        {menu && <ContextMenu x={menu.x} y={menu.y} items={kindItems(menu.pick, kinds, extensionHold, t)} onClose={() => setMenu(null)} />}
+        {menu && <ContextMenu x={menu.x} y={menu.y} items={kindItems(menu.pick, kinds, { path: needsCurrent, extensions: extensionHold }, t)} onClose={() => setMenu(null)} />}
 
         <div className={cls.head}>
           <span className={cls.hint}>{armedKind ? armedKind.label : t("{count}/{max} masks", { count: masks.length, max: MAX_MASKS })}</span>
@@ -609,11 +619,31 @@ export function MasksPanel() {
   );
 }
 
+// What the Done button says while Path is armed: how to draw the outline,
+// how to change a closed one, or that the photo has no room for more points.
+function pathHow(selected: MaskComponent | null, room: boolean, t: Translate): string {
+  if (!room) return t("A photo holds at most {max} path points", { max: MAX_PATH_POINTS });
+  return selected?.kind === "path" && selected.path?.closed
+    ? t("Drag a point to move it, Alt-click to delete it, click the outline to add one")
+    : t("Click the photo to place points, then the first point to close");
+}
+
 // Every component kind: the drawn ones, the parametric ranges, then the kinds
-// extensions registered, held back with `hold` as the reason when one can't be made.
-function kindItems(onPick: (kind: string) => void, kinds: Kinds, hold: string | undefined, t: Translate): ContextMenuEntry[] {
+// extensions registered. A path, or an extension's kind, is held back with
+// its `hold` as the reason when one can't be made.
+function kindItems(
+  onPick: (kind: string) => void,
+  kinds: Kinds,
+  hold: { path?: string; extensions?: string },
+  t: Translate,
+): ContextMenuEntry[] {
   return [
-    ...GEO_TOOLS.map((g) => ({ label: t(g.label), icon: KIND_ICON[g.type], onClick: () => onPick(g.type) })),
+    ...GEO_TOOLS.map((g) => ({
+      label: t(g.label),
+      icon: KIND_ICON[g.type],
+      onClick: () => onPick(g.type),
+      ...(g.type === "path" && hold.path ? { disabled: true, title: hold.path } : {}),
+    })),
     "separator",
     ...RANGE_TOOLS.map((r) => ({ label: t(r.label), icon: KIND_ICON[r.kind], onClick: () => onPick(r.kind) })),
     ...(kinds.length === 0
@@ -624,8 +654,8 @@ function kindItems(onPick: (kind: string) => void, kinds: Kinds, hold: string | 
             label: k.label,
             icon: k.icon ?? EXTENSION_ICON,
             onClick: () => onPick(k.type),
-            disabled: hold !== undefined,
-            title: hold,
+            disabled: hold.extensions !== undefined,
+            title: hold.extensions,
           })),
         ]),
   ];
@@ -749,6 +779,26 @@ function ComponentControls({ maskId, comp }: { maskId: string; comp: MaskCompone
               onCommit={() => void commitEdit("Mask Feather")}
             />
           </Stack>
+        </Stack>
+      </div>
+    );
+  }
+
+  if (comp.kind === "path" && comp.path) {
+    const path = comp.path;
+    return (
+      <div className={cls.controls}>
+        <Stack gap={2}>
+          <Slider
+            label={t("Feather")}
+            value={Math.round(path.feather * 100)}
+            min={0}
+            max={100}
+            step={1}
+            defaultValue={10}
+            onChange={(v) => updateComponent(maskId, comp.id, { path: { ...path, feather: v / 100 } })}
+            onCommit={() => void commitEdit("Mask Feather")}
+          />
         </Stack>
       </div>
     );

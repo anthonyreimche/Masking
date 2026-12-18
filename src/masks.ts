@@ -19,6 +19,8 @@ export const MAX_MASKS = 16;
 export const MAX_MASK_COMPONENTS = 24;
 /** Brush components the coverage atlas holds: one per RGBA channel. */
 export const MAX_BRUSH_MASKS = 4;
+/** Points across all of a photo's paths: the program's capacity. */
+export const MAX_PATH_POINTS = 128;
 
 export const HSL_CHANNELS = ["red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"] as const;
 

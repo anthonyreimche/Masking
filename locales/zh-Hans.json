@@ -65,5 +65,9 @@
   "Pick": "拾取",
   "Hue Range": "色相范围",
   "Sat Range": "饱和度范围",
-  "Smoothness": "平滑度"
+  "Smoothness": "平滑度",
+  "Path": "路径",
+  "Click the photo to place points, then the first point to close": "点按照片以放置点，再点按第一个点以闭合",
+  "Drag a point to move it, Alt-click to delete it, click the outline to add one": "拖动点以移动，按住 Alt 点按以删除，点按轮廓以添加一个点",
+  "A photo holds at most {max} path points": "一张照片最多包含 {max} 个路径点"
 }

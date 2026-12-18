@@ -65,5 +65,9 @@
   "Pick": "Choisir",
   "Hue Range": "Plage de teintes",
   "Sat Range": "Plage de saturation",
-  "Smoothness": "Lissage"
+  "Smoothness": "Lissage",
+  "Path": "Tracé",
+  "Click the photo to place points, then the first point to close": "Cliquez sur la photo pour placer des points, puis sur le premier pour fermer",
+  "Drag a point to move it, Alt-click to delete it, click the outline to add one": "Faites glisser un point pour le déplacer, Alt-clic pour le supprimer, cliquez sur le contour pour en ajouter un",
+  "A photo holds at most {max} path points": "Une photo contient au plus {max} points de tracé"
 }
