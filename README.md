@@ -33,6 +33,11 @@ colour range masks.
   **Erase**, or holding Alt, takes coverage away; Shift+click paints a
   straight line from the last brush point. What you paint is tinted red as
   you paint it, on either tab.
+- **Edge aware**, beside **Erase**, makes the brush paint only where the
+  colour and brightness match those under its centre, so it stops at edges
+  such as a bird's feathers against the sky. **Sensitivity** sets how slight
+  a change stops it. Each dab is judged as you paint it, so later edits don't
+  move the mask. Needs Safelight 3.2.12.
 - Develop's brush shortcuts set the brush while it is on: `[` and `]` its
   size, or Shift and the scroll wheel over the photo, Shift+`[` and
   Shift+`]` its feather, `,` and `.` its opacity, and Shift+`,` and

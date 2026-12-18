@@ -7,6 +7,7 @@
 // declares the masks. It was core's built-in `core.masks` until Safelight
 // 3.2.0 and keeps that panel id, so saved layouts keep it where it was.
 
+import { dropEdgeFrame } from "./edge";
 import { MASK_CLAIM, MASK_TOOL } from "./MaskCanvas";
 import { MasksPanel } from "./MasksPanel";
 import { api, initRuntime } from "./rt";
@@ -98,6 +99,7 @@ export function deactivate(): void {
   for (const s of stop) s();
   stop = [];
   resetMaskTool();
+  dropEdgeFrame();
   api.develop.setCanvasTool(null);
   api.develop.showMaskCoverage(null);
 }

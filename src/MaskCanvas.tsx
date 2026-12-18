@@ -13,7 +13,7 @@
 
 import type { ComponentType, PointerEvent as ReactPointerEvent } from "react";
 import { React, api } from "./rt";
-import type { ActionClaim, CanvasTool, CropRect, Mask, MaskComponent, OverlayRect, RadialMaskGeo, RegisteredMaskComponentKind } from "./safelight";
+import type { ActionClaim, BrushDab, CanvasTool, CropRect, Mask, MaskComponent, OverlayRect, RadialMaskGeo, RegisteredMaskComponentKind } from "./safelight";
 import { DEFAULT_MASK_PANELS, defaultColorRange, defaultMaskAdjustments } from "./masks";
 import { PATH_FEATHER, closesAt, edgeAt, movePoint, pointAt, roomForPathPoint, withPointAt, withoutPoint } from "./path";
 import { buildForwardTransform, buildInverseTransform, mat3Apply, type Mat3 } from "./transform";
@@ -35,6 +35,7 @@ import {
   type MaskTool,
 } from "./state";
 import { liveBrush } from "./viz";
+import { EdgeStroke, dropEdgeFrame, edgeFrame } from "./edge";
 
 type Rect = OverlayRect;
 
@@ -72,6 +73,8 @@ interface DragState {
   point?: number;
   /** The history step a click ends with. */
   commitLabel?: string;
+  /** An edge-aware brush stroke's dabs, laid as their stencils come. */
+  edge?: EdgeStroke;
 }
 
 // The view's mapping from source UV to the canvas. Screen-proportional ("q")
@@ -145,6 +148,13 @@ function snapLinear(anchor: { x: number; y: number }, p: { x: number; y: number 
   return { x: anchor.x + (Math.cos(ang) * len) / aspect, y: anchor.y + Math.sin(ang) * len };
 }
 
+/** Lays a brush dab into its stroke's component, through its stencil when the
+ *  stroke is edge aware. */
+function paintDab(drag: DragState, dab: BrushDab): void {
+  if (drag.edge) drag.edge.add(dab);
+  else addBrushDab(drag.maskId, drag.compId, dab);
+}
+
 /** The tool held while a mask tool is armed. */
 export function MaskCanvas({ rect: given }: { rect: Rect }) {
   const useDevelopStore = api.stores.useDevelopStore;
@@ -162,6 +172,15 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   const dragRef = React.useRef<DragState | null>(null);
   // Last brush point, kept across strokes for Shift+click straight lines.
   const lastBrushPt = React.useRef<{ x: number; y: number } | null>(null);
+  const photoId = useDevelopStore((s) => s.photoId);
+  const brushEdgeArmed = activeTool === "mask" && maskToolType === "brush" && tool.brushEdge;
+
+  // The frame an edge-aware stroke is judged on, taken as the brush is armed
+  // so the first stroke needn't wait for it.
+  React.useEffect(() => {
+    if (brushEdgeArmed) void edgeFrame();
+    else if (!tool.brushEdge) dropEdgeFrame();
+  }, [brushEdgeArmed, tool.brushEdge, photoId]);
 
   // The canvas hands over a new rect on each of its renders; the outlines
   // keep theirs while its numbers stay.
@@ -389,6 +408,8 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
         setMaskTool({ maskAddTarget: "current" });
       }
       const dab = { radius: t.brushSize, erase: e.altKey || t.brushErase, feather: t.brushFeather, opacity: t.brushOpacity, flow: t.brushFlow };
+      const drag: DragState = { kind: "brush", maskId, compId, downSrc: down, lastDab: down };
+      if (t.brushEdge) drag.edge = new EdgeStroke((d) => addBrushDab(maskId, compId, d), t.brushEdgeSensitivity);
       // Shift+click: straight line of dabs from the previous brush point.
       if (e.shiftKey && lastBrushPt.current) {
         const a = lastBrushPt.current;
@@ -396,7 +417,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
         const steps = Math.max(1, Math.ceil(dist / (t.brushSize * 0.25)));
         for (let i = 1; i <= steps; i++) {
           const f = i / steps;
-          addBrushDab(maskId, compId, {
+          paintDab(drag, {
             x: a.x + (down.x - a.x) * f,
             y: a.y + (down.y - a.y) * f,
             ...dab,
@@ -404,10 +425,10 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
           });
         }
       } else {
-        addBrushDab(maskId, compId, { x: down.x, y: down.y, ...dab, strokeStart: true });
+        paintDab(drag, { x: down.x, y: down.y, ...dab, strokeStart: true });
       }
       lastBrushPt.current = down;
-      dragRef.current = { kind: "brush", maskId, compId, downSrc: down, lastDab: down };
+      dragRef.current = drag;
       return;
     }
 
@@ -560,7 +581,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
         const last = d.lastDab ?? d.downSrc;
         const dist = Math.hypot((cur.x - last.x) * imageAspect, cur.y - last.y);
         if (dist >= t.brushSize * 0.25) {
-          addBrushDab(d.maskId, d.compId, {
+          paintDab(d, {
             x: cur.x,
             y: cur.y,
             radius: t.brushSize,
@@ -593,7 +614,9 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
       setMaskTool({ selectedMaskId: null, selectedComponentId: null });
       return;
     }
-    void store().commitEdit(d.commitLabel ?? "Mask");
+    const commit = () => void store().commitEdit(d.commitLabel ?? "Mask");
+    if (d.edge) d.edge.end(commit);
+    else commit();
   };
 
   const Outlines = memoOutlines();

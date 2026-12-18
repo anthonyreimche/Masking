@@ -387,6 +387,8 @@ export function MasksPanel() {
             onPreview={(on) => setMaskTool({ brushPreview: on })}
             erase={tool.brushErase}
             onEraseChange={(v) => setMaskTool({ brushErase: v })}
+            edge={{ on: tool.brushEdge, sensitivity: tool.brushEdgeSensitivity }}
+            onEdgeChange={(edge) => setMaskTool({ brushEdge: edge.on, brushEdgeSensitivity: edge.sensitivity })}
           />
         )}
 

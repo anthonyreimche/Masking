@@ -22,6 +22,8 @@ import type {
   BrushControlsProps,
   BrushCursorProps,
   BrushMaskTintProps,
+  BrushDab,
+  BrushEdge,
   BrushSettings,
   CanvasTool,
   ContextMenuItem,
@@ -29,6 +31,8 @@ import type {
   DevelopOverlayState,
   DevelopParams,
   DevelopState,
+  EdgeFrame,
+  FloatFrame,
   HSLAdjustments,
   HandleDotProps,
   HandleLineProps,
@@ -145,6 +149,13 @@ export interface BrushStepAsked {
   brush: Partial<BrushSettings>;
 }
 
+/** A stencil the official edge-aware brush was asked for. */
+export interface EdgeStencilAsked {
+  frame: EdgeFrame;
+  dab: Pick<BrushDab, "x" | "y" | "radius">;
+  sensitivity: number;
+}
+
 const ADJ_KEYS = new Set(Object.keys(defaultMaskAdjustments()));
 
 /** The mask id a MaskScope hands to what it draws. */
@@ -193,10 +204,12 @@ type FakeMembers = Pick<
     | "BrushControls"
     | "framePoint"
     | "labels"
+    | "captureFloatFrame"
+    | "maskInputKey"
   > &
     Partial<Pick<Develop, "useMaskComponentKinds" | "maskRasterChannels" | "prewarmStages">> & {
       useDevelopOverlay: () => FakeOverlay;
-      brush: Pick<Develop["brush"], "defaults" | "actions" | "step">;
+      brush: Pick<Develop["brush"], "defaults" | "actions" | "step" | "edgeDefaults" | "edgeStencil">;
     };
   extensions?: Pick<SafelightAPI["extensions"], "useSettled">;
   accessibility: Pick<SafelightAPI["accessibility"], "useKeyboardCanvasEditing">;
@@ -249,6 +262,17 @@ export interface Rig {
   brushTints(): BrushMaskTintProps[];
   /** How many times the official brush controls were drawn. */
   brushControlsDrawn(): number;
+  /** Each stencil the official edge-aware brush was asked for. */
+  edgeStencils: EdgeStencilAsked[];
+  /** What edgeStencil answers with: a stencil, or undefined for a disc that matches throughout. */
+  setEdgeAnswer(edge: string | undefined): void;
+  /** Each mask frame captured, with the mask input key it was made from. */
+  maskFrames: FloatFrame[];
+  /** The photo's mask input key, as maskInputKey answers it. */
+  setMaskInputKey(key: string): void;
+  /** Hold the mask frames being captured until releaseFrames(). */
+  holdFrames(): void;
+  releaseFrames(): void;
   /** Interface scale as framePoint applies it. */
   setFrameZoom(zoom: number): void;
   /** The props of the core menu open now, or null. */
@@ -428,6 +452,12 @@ export function fakeApi({
   let nextCursor = 0;
   let frameZoom = 1;
   let openMenu: SeenMenu | null = null;
+  const edgeStencils: EdgeStencilAsked[] = [];
+  let edgeAnswer: string | undefined = "stencil";
+  const maskFrames: FloatFrame[] = [];
+  let maskInputKey = "input-1";
+  let holdingFrames = false;
+  let heldFrames: (() => void)[] = [];
 
   const develop = create<FakeDevelopState>()((set, get) => {
     const mapMask = (id: string, map: (m: Mask) => Mask) =>
@@ -540,7 +570,7 @@ export function fakeApi({
     { key: "flow", label: "Flow", min: 1, max: 100 },
   ] as const;
   let brushControlsDrawn = 0;
-  function BrushControls({ settings, onChange, onPreview, erase, onEraseChange }: BrushControlsProps) {
+  function BrushControls({ settings, onChange, onPreview, erase, onEraseChange, edge, onEdgeChange }: BrushControlsProps) {
     brushControlsDrawn++;
     return React.createElement(
       "div",
@@ -572,7 +602,50 @@ export function fakeApi({
             ),
           )
         : null,
+      edge && onEdgeChange
+        ? React.createElement(
+            "button",
+            { type: "button", role: "switch", "aria-checked": edge.on, "aria-label": "Edge aware", onClick: () => onEdgeChange({ ...edge, on: !edge.on }) },
+            "Edge aware",
+          )
+        : null,
+      edge?.on && onEdgeChange
+        ? React.createElement(Slider, {
+            label: "Sensitivity",
+            value: Math.round(edge.sensitivity * 100),
+            min: 0,
+            max: 100,
+            step: 1,
+            defaultValue: 50,
+            onChange: (v: number) => onEdgeChange({ ...edge, sensitivity: v / 100 }),
+          })
+        : null,
     );
+  }
+
+  const edgeDefaults: Readonly<BrushEdge> = { on: false, sensitivity: 0.5 };
+
+  function edgeStencil(frame: EdgeFrame, dab: Pick<BrushDab, "x" | "y" | "radius">, sensitivity: number): string | undefined {
+    edgeStencils.push({ frame, dab: { x: dab.x, y: dab.y, radius: dab.radius }, sensitivity });
+    return edgeAnswer;
+  }
+
+  function captureFloatFrame(_params: DevelopParams, options?: { point?: string; maxEdge?: number }): Promise<FloatFrame | null> {
+    const frame: FloatFrame = {
+      data: new Float32Array(8),
+      width: 2,
+      height: 1,
+      space: { encoding: "linear", primaries: "rec709" },
+      point: options?.point === "mask" ? "mask" : "pre-output",
+      inputKey: maskInputKey,
+      finalSource: true,
+    };
+    maskFrames.push(frame);
+    return new Promise((resolve) => {
+      const answer = () => resolve(frame);
+      if (holdingFrames) heldFrames.push(answer);
+      else answer();
+    });
   }
 
   function stepBrush(action: string, brush: Partial<BrushSettings>) {
@@ -704,7 +777,9 @@ export function fakeApi({
             },
           }
         : {}),
-      brush: { defaults: brushDefaults, actions: Object.keys(BRUSH_STEPS), step: stepBrush },
+      brush: { defaults: brushDefaults, actions: Object.keys(BRUSH_STEPS), step: stepBrush, edgeDefaults, edgeStencil },
+      captureFloatFrame,
+      maskInputKey: async () => maskInputKey,
       BrushCursor,
       HandleDot,
       HandleLine,
@@ -829,6 +904,23 @@ export function fakeApi({
     brushCursors: () => [...cursors.values()].filter((c) => c.at !== null),
     brushTints: () => [...tints.values()],
     brushControlsDrawn: () => brushControlsDrawn,
+    edgeStencils,
+    setEdgeAnswer: (edge) => {
+      edgeAnswer = edge;
+    },
+    maskFrames,
+    setMaskInputKey: (key) => {
+      maskInputKey = key;
+    },
+    holdFrames: () => {
+      holdingFrames = true;
+    },
+    releaseFrames: () => {
+      holdingFrames = false;
+      const answers = heldFrames;
+      heldFrames = [];
+      for (const answer of answers) answer();
+    },
     menu: () => openMenu,
     setKinds: (list) => kinds.setState({ list }),
     setSettled: (on) => settled.setState({ on }),

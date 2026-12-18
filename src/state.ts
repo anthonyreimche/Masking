@@ -40,6 +40,11 @@ export interface MaskTool {
   /** 0 to 1 per-dab deposit. */
   brushFlow: number;
   brushErase: boolean;
+  /** Each dab covers only what matches the colour under its centre. */
+  brushEdge: boolean;
+  /** 0 to 1: how slight a change in colour and brightness stops an
+   *  edge-aware dab. */
+  brushEdgeSensitivity: number;
   /** The colour range eyedropper is waiting for a click on the image. */
   maskColorPicking: boolean;
 }
@@ -52,7 +57,7 @@ export const BRUSH_KEYS = {
   flow: "brushFlow",
 } as const satisfies Record<BrushSetting, keyof MaskTool>;
 
-const VIEW: Omit<MaskTool, "brushSize" | "brushFeather" | "brushOpacity" | "brushFlow"> = {
+const VIEW: Omit<MaskTool, "brushSize" | "brushFeather" | "brushOpacity" | "brushFlow" | "brushEdge" | "brushEdgeSensitivity"> = {
   activeTool: "none",
   maskToolType: "radial",
   maskCompMode: "add",
@@ -68,7 +73,16 @@ const VIEW: Omit<MaskTool, "brushSize" | "brushFeather" | "brushOpacity" | "brus
 
 function initial(): MaskTool {
   const brush = api.develop.brush.defaults;
-  return { ...VIEW, brushSize: brush.size, brushFeather: brush.feather, brushOpacity: brush.opacity, brushFlow: brush.flow };
+  const edge = api.develop.brush.edgeDefaults;
+  return {
+    ...VIEW,
+    brushSize: brush.size,
+    brushFeather: brush.feather,
+    brushOpacity: brush.opacity,
+    brushFlow: brush.flow,
+    brushEdge: edge.on,
+    brushEdgeSensitivity: edge.sensitivity,
+  };
 }
 
 // The brush starts from the host's defaults, so the tool has no state until

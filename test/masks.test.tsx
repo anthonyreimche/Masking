@@ -463,6 +463,22 @@ describe("the panel", () => {
     expect(rig.calls).toEqual([]);
   });
 
+  it("offers Edge aware under the brush, off at first, with its Sensitivity while on", () => {
+    setMaskTool({ activeTool: "mask", maskToolType: "brush" });
+    const { container } = draw();
+    expect(maskTool()).toMatchObject({ brushEdge: false, brushEdgeSensitivity: 0.5 });
+    const edge = screen.getByRole("switch", { name: "Edge aware" });
+    expect(edge.getAttribute("aria-checked")).toBe("false");
+    expect(rig.sliders(container)).toHaveLength(4);
+    fireEvent.click(edge);
+    expect(maskTool().brushEdge).toBe(true);
+    const sensitivity = rig.sliders(container)[4];
+    expect(sensitivity.label).toBe("Sensitivity");
+    act(() => sensitivity.onChange(80));
+    expect(maskTool()).toMatchObject({ brushEdge: true, brushEdgeSensitivity: 0.8 });
+    expect(rig.calls).toEqual([]);
+  });
+
   it("says how to paint in tooltips, not in the panel", () => {
     setMaskTool({ activeTool: "mask", maskToolType: "brush", maskCompMode: "subtract" });
     const { container } = draw();
@@ -1007,6 +1023,102 @@ describe("the canvas tool", () => {
     expect(dabs[1].strokeStart).toBe(true);
     expect(dabs[2].strokeStart).toBeUndefined();
     expect(dabs[10].x).toBeCloseTo(0.3);
+  });
+
+  describe("edge aware", () => {
+    const settle = () => act(async () => {});
+
+    it("paints today's dabs, with no frame taken, while it is off", async () => {
+      setMaskTool({ maskToolType: "brush", brushSize: 0.04 });
+      draw();
+      down(300, 500);
+      move(400, 500);
+      up();
+      await settle();
+      expect(rig.maskFrames).toEqual([]);
+      expect(rig.edgeStencils).toEqual([]);
+      expect(masks()[0].components[0].brush?.dabs.every((d) => !("edge" in d))).toBe(true);
+    });
+
+    it("gives each dab its stencil, judged on the mask frame at the brush's sensitivity, and commits the stroke once", async () => {
+      setMaskTool({ maskToolType: "brush", brushSize: 0.04, brushEdge: true, brushEdgeSensitivity: 0.7 });
+      draw();
+      await settle();
+      down(300, 500);
+      move(400, 500);
+      up();
+      await settle();
+      const dabs = masks()[0].components[0].brush!.dabs;
+      expect(dabs.map((d) => [d.x, d.edge])).toEqual([
+        [0.3, "stencil"],
+        [0.4, "stencil"],
+      ]);
+      expect(rig.edgeStencils.map((a) => [a.dab, a.sensitivity])).toEqual([
+        [{ x: 0.3, y: 0.5, radius: 0.04 }, 0.7],
+        [{ x: 0.4, y: 0.5, radius: 0.04 }, 0.7],
+      ]);
+      expect(rig.maskFrames).toHaveLength(1);
+      expect(rig.maskFrames[0].point).toBe("mask");
+      expect(rig.edgeStencils.every((a) => a.frame === rig.maskFrames[0])).toBe(true);
+      expect(labels()).toEqual(["Mask"]);
+    });
+
+    it("leaves a dab whose whole disc matches without a stencil", async () => {
+      rig.setEdgeAnswer(undefined);
+      setMaskTool({ maskToolType: "brush", brushEdge: true });
+      draw();
+      down(300, 500);
+      up();
+      await settle();
+      expect(Object.keys(masks()[0].components[0].brush!.dabs[0])).not.toContain("edge");
+    });
+
+    it("lays the stroke, Shift line and all, once the frame is ready, then commits it", async () => {
+      setMaskTool({ maskToolType: "brush", brushSize: 0.08, brushEdge: true });
+      draw();
+      down(100, 500);
+      up();
+      await settle();
+      rig.setMaskInputKey("input-2");
+      rig.holdFrames();
+      down(300, 500, { shiftKey: true });
+      up();
+      await settle();
+      expect(masks()[0].components[0].brush!.dabs).toHaveLength(1);
+      expect(labels()).toEqual(["Mask"]);
+      rig.releaseFrames();
+      await settle();
+      const dabs = masks()[0].components[0].brush!.dabs;
+      expect(dabs).toHaveLength(1 + 10);
+      expect(dabs.every((d) => d.edge === "stencil")).toBe(true);
+      expect(dabs[1].strokeStart).toBe(true);
+      expect(labels()).toEqual(["Mask", "Mask"]);
+    });
+
+    it("takes the frame once while the photo's mask input holds, and again when it changes", async () => {
+      setMaskTool({ maskToolType: "brush", brushEdge: true });
+      draw();
+      await settle();
+      for (const x of [300, 600]) {
+        down(x, 500);
+        up();
+        await settle();
+      }
+      expect(rig.maskFrames).toHaveLength(1);
+      rig.setMaskInputKey("input-2");
+      down(500, 300);
+      up();
+      await settle();
+      expect(rig.maskFrames.map((f) => f.inputKey)).toEqual(["input-1", "input-2"]);
+      expect(rig.edgeStencils.at(-1)?.frame).toBe(rig.maskFrames[1]);
+    });
+
+    it("takes the frame as the brush is armed edge aware, before the first stroke", async () => {
+      setMaskTool({ maskToolType: "brush", brushEdge: true });
+      draw();
+      await settle();
+      expect(rig.maskFrames).toHaveLength(1);
+    });
   });
 
   it("moves, sizes and turns the selected radial by its handles", () => {
