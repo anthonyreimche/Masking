@@ -32,7 +32,13 @@ colour range masks.
   brush, and the brush shows at the middle of the photo while you drag them.
   **Erase**, or holding Alt, takes coverage away; Shift+click paints a
   straight line from the last brush point. What you paint is tinted red as
-  you paint it, on either tab.
+  you paint it; on the **Adjust** tab the tint goes when the stroke ends, so
+  you can see your adjustments with the brush still on.
+- To see a brush mask as an outline instead of the red tint, set **Show brush
+  masks as** to **Outline** in Preferences ▸ Extensions ▸ Masking. The outline
+  follows the brush as you paint and stays on either tab while the mask is
+  selected or hovered. A mask that holds other kinds besides brushes keeps the
+  tint.
 - **Edge aware**, beside **Erase**, makes the brush paint only where the
   colour and brightness match those under its centre, so it stops at edges
   such as a bird's feathers against the sky. **Sensitivity** sets how slight
@@ -48,8 +54,9 @@ colour range masks.
   from the catalogue as usual.
 - The list shows each mask: hovering it shows its coverage over the photo,
   the eye hides it, ⊘ inverts it, × deletes it, a double-click or F2 renames
-  it and a click selects it. A click in the gaps between rows or the panel's
-  empty space deselects it.
+  it and a click selects it. Selecting another mask puts the brush down; click
+  a brush in its **Coverage** tab to paint on it. A click in the gaps between
+  rows or the panel's empty space deselects it.
 - A selected mask's **Coverage** tab lists its components. The chip in front
   of each cycles how it combines: added, subtracted or intersected. **+ Add
   Component** adds another; a range added to a mask confines it. The

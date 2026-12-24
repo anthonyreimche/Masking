@@ -152,6 +152,14 @@ function shownKeys(): Set<string> {
   for (const state of STATES) {
     const each = draw(state);
     for (const p of each.panels) keys.add(p.title);
+    for (const s of each.settingsSections) {
+      if (s.title) keys.add(s.title);
+      for (const f of s.fields) {
+        keys.add(f.label);
+        if (f.hint) keys.add(f.hint);
+        if (f.type === "select") for (const o of f.options) keys.add(o.label);
+      }
+    }
     for (const k of each.asked) keys.add(k);
   }
   return keys;

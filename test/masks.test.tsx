@@ -14,9 +14,10 @@ import { React } from "../src/rt";
 import type { DevelopParams, Mask, MaskComponent, MaskPanelEntry, ProcessingStageContribution } from "../src/safelight";
 import { DEFAULT_MASK_PANELS, MAX_MASKS, defaultColorRange, defaultLumRange, defaultMaskAdjustments } from "../src/masks";
 import { MasksPanel } from "../src/MasksPanel";
+import { BRUSH_OUTLINE_SLOT, BrushOutline } from "../src/BrushOutline";
 import { MASK_TOOL, MaskCanvas } from "../src/MaskCanvas";
 import { type Line, STAGE_ID, masksStage } from "../src/stages";
-import { maskTool, setMaskTool } from "../src/state";
+import { BRUSH_MASK_LOOK, type MaskTool, maskTool, setMaskTool } from "../src/state";
 import { cls } from "../src/styles";
 import { ScopedMask, fakeApi, type Rig } from "./support/fake-api";
 
@@ -111,8 +112,12 @@ describe("activate", () => {
     expect(rig.held()).toBeNull();
   });
 
-  it("registers no Preferences section: Delete needs no choice", () => {
-    expect(rig.settingsSections).toEqual([]);
+  it("registers how brush masks show as its one preference, tinted unless changed, and the outline's overlay", () => {
+    expect(rig.settingsSections.map((s) => s.title)).toEqual(["Masking"]);
+    expect(rig.settingsSections[0].fields).toMatchObject([
+      { key: BRUSH_MASK_LOOK, type: "select", default: "tint", options: [{ value: "tint" }, { value: "outline" }] },
+    ]);
+    expect(rig.slots).toEqual([{ id: BRUSH_OUTLINE_SLOT, slot: "develop-canvas-overlay", component: BrushOutline }]);
   });
 
   // Delete takes the selected component with no tool on through core's action
@@ -209,6 +214,58 @@ describe("the coverage core tints", () => {
   });
 });
 
+// #450: a brush mask outlined, as a radial or a path is, in place of the tint.
+describe("a brush mask shown as an outline", () => {
+  const dabs = [{ x: 0.3, y: 0.5, radius: 0.04, erase: false, feather: 0.3 }];
+  const brush = (over: Partial<MaskComponent> = {}) => comp({ id: "b1", kind: "brush", radial: undefined, brush: { dabs, feather: 0.3 }, ...over });
+  const outlines = () => [...document.querySelectorAll("[data-brush-outline]")].map((el) => el.getAttribute("data-brush-outline"));
+  const outline = () => act(() => rig.setSetting(BRUSH_MASK_LOOK, "outline"));
+
+  beforeEach(() => setParams({ masks: [mask({ components: [brush()] }), mask({ id: "m2" })] }));
+
+  it("is drawn only with the preference set, following it as it changes", () => {
+    render(<BrushOutline />);
+    act(() => setMaskTool({ selectedMaskId: "m1", selectedComponentId: "b1" }));
+    expect(outlines()).toEqual([]);
+    expect(rig.coverage).toEqual(["m1"]);
+    outline();
+    expect(outlines()).toEqual(["b1"]);
+    expect(rig.brushTints()).toEqual([{ dabs, opacity: 1 }]);
+    expect(rig.coverage).toEqual(["m1", null]);
+    act(() => rig.setSetting(BRUSH_MASK_LOOK, "tint"));
+    expect(outlines()).toEqual([]);
+    expect(rig.coverage).toEqual(["m1", null, "m1"]);
+  });
+
+  it("stays while the mask is adjusted, and goes with the selection", () => {
+    outline();
+    render(<BrushOutline />);
+    act(() => setMaskTool({ selectedMaskId: "m1", selectedComponentId: "b1", maskTab: "adjust" }));
+    expect(outlines()).toEqual(["b1"]);
+    act(() => setMaskTool({ selectedMaskId: null, selectedComponentId: null }));
+    expect(outlines()).toEqual([]);
+  });
+
+  it("follows the brush in place of the tint while it paints", () => {
+    outline();
+    act(() => setMaskTool({ activeTool: "mask", maskToolType: "brush", maskAddTarget: "current", selectedMaskId: "m1", selectedComponentId: "b1" }));
+    render(<><MaskCanvas rect={RECT} /><BrushOutline /></>);
+    const canvas = document.querySelector("[data-mask-canvas]") as HTMLElement;
+    fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, clientX: 600, clientY: 500 });
+    expect(rig.brushTints().map((t) => [t.dabs.length, t.opacity])).toEqual([[2, 1]]);
+    expect(rig.coverage.filter((c) => c !== null)).toEqual([]);
+  });
+
+  it("leaves the tint to a mask that holds another kind too", () => {
+    setParams({ masks: [mask({ components: [brush(), comp()] })] });
+    outline();
+    render(<BrushOutline />);
+    act(() => setMaskTool({ selectedMaskId: "m1", selectedComponentId: "b1" }));
+    expect(outlines()).toEqual([]);
+    expect(rig.coverage).toEqual(["m1"]);
+  });
+});
+
 describe("the stage", () => {
   it.each([1, 2, 3] as const)("holds line %i as core's copy does", (line) => {
     expect(createHash("sha256").update(stageText(masksStage(line))).digest("hex")).toBe(LINE_HASHES[line]);
@@ -222,6 +279,51 @@ describe("the panel", () => {
   const placeAt = (el: HTMLElement, left: number, bottom: number) => {
     el.getBoundingClientRect = () => new DOMRect(left, bottom - 20, 120, 20);
   };
+
+  // #450: the brush stayed on when another mask was picked from the list.
+  describe("with the brush armed", () => {
+    const dabs = [{ x: 0.3, y: 0.5, radius: 0.04, erase: false, feather: 0.3 }];
+    const brushMask = (id: string, name: string) =>
+      mask({ id, name, components: [comp({ id: `${id}-b`, kind: "brush", radial: undefined, brush: { dabs, feather: 0.3 } })] });
+    const pick = (name: string) => fireEvent.click(screen.getByText(name));
+    const arm = (over: Partial<MaskTool> = {}) =>
+      act(() => setMaskTool({ activeTool: "mask", maskToolType: "brush", maskAddTarget: "current", selectedMaskId: "m1", selectedComponentId: "m1-b", ...over }));
+
+    beforeEach(() => {
+      setParams({ masks: [brushMask("m1", "Sky"), brushMask("m2", "Bird")] });
+      arm();
+      draw();
+    });
+
+    it("puts the brush down when another mask is selected", () => {
+      pick("Bird");
+      expect(maskTool()).toMatchObject({ activeTool: "none", selectedMaskId: "m2", selectedComponentId: "m2-b" });
+      expect(rig.held()).toBeNull();
+    });
+
+    it("takes it up again on that mask with one click on its brush", () => {
+      pick("Bird");
+      fireEvent.click(screen.getByTitle("Add (union) — click to cycle").parentElement as HTMLElement);
+      expect(maskTool()).toMatchObject({ activeTool: "mask", maskToolType: "brush", maskAddTarget: "current", selectedMaskId: "m2", selectedComponentId: "m2-b" });
+    });
+
+    it("puts down a brush armed for a new mask too", () => {
+      arm({ maskAddTarget: "new", selectedMaskId: null, selectedComponentId: null });
+      pick("Bird");
+      expect(maskTool()).toMatchObject({ activeTool: "none", selectedMaskId: "m2" });
+    });
+
+    it("keeps it on the mask already selected", () => {
+      pick("Sky");
+      expect(maskTool()).toMatchObject({ activeTool: "mask", selectedMaskId: "m1" });
+    });
+
+    it("keeps another tool armed, whose handles the new mask shows", () => {
+      arm({ maskToolType: "radial" });
+      pick("Bird");
+      expect(maskTool()).toMatchObject({ activeTool: "mask", maskToolType: "radial", selectedMaskId: "m2" });
+    });
+  });
 
   it("opens Create Mask as core's menu, just under the button", () => {
     draw();
@@ -944,8 +1046,27 @@ describe("the canvas tool", () => {
     move(400, 500);
     expect(rig.brushTints().map((t) => t.dabs.map((d) => d.x))).toEqual([[0.3, 0.4]]);
     up();
-    act(() => setMaskTool({ maskTab: "adjust" }));
     expect(rig.brushTints().map((t) => t.dabs.length)).toEqual([2]);
+    act(() => setMaskTool({ maskTab: "adjust" }));
+    down(500, 500);
+    move(600, 500);
+    expect(rig.brushTints().map((t) => t.dabs.length)).toEqual([4]);
+  });
+
+  // #450: the tint stayed over the photo while its adjustments were set.
+  it("tints nothing on the Adjust tab between strokes, with the brush still armed", () => {
+    setMaskTool({ maskToolType: "brush", brushSize: 0.04 });
+    draw();
+    down(300, 500);
+    up();
+    act(() => setMaskTool({ maskTab: "adjust" }));
+    expect(rig.brushTints()).toEqual([]);
+    expect(rig.coverage.filter((c) => c !== null)).toEqual([]);
+    expect(maskTool().activeTool).toBe("mask");
+    down(500, 500);
+    expect(rig.brushTints()).toHaveLength(1);
+    up();
+    expect(rig.brushTints()).toEqual([]);
   });
 
   it("leaves core's tint off the mask while its brush draws it, and puts it back once the brush is put down", () => {
@@ -1223,7 +1344,9 @@ describe("the canvas tool", () => {
       expect(readme).toContain("Delete removes the selected component");
       expect(readme).toContain("with or without a tool on");
       expect(readme).not.toMatch(/Delete removes the selected component with no tool on\*\*/);
-      expect(readme).not.toMatch(/Preferences ▸ Extensions ▸ Masking/);
+      const deleting = readme.slice(readme.indexOf("Develop's brush shortcuts"), readme.indexOf("from the catalogue as usual"));
+      expect(deleting).toContain("Delete removes the selected component");
+      expect(deleting).not.toContain("Preferences");
     });
 
     it("leaves every other action to core", () => {

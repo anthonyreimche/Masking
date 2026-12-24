@@ -48,6 +48,7 @@ import type {
   ProcessingStageContribution,
   RegisteredMaskComponentKind,
   SettingsContribution,
+  SlotContribution,
   SafelightAPI,
   SliderProps,
   StageDeriveContext,
@@ -68,6 +69,7 @@ export type Rgb = readonly [number, number, number];
 type FakeTokens = Pick<
   UITokens,
   | "accent"
+  | "surface0"
   | "surface2"
   | "surface3"
   | "borderSubtle"
@@ -83,6 +85,7 @@ type FakeTokens = Pick<
 
 export const TOKENS: FakeTokens = {
   accent: "var(--color-accent)",
+  surface0: "var(--color-surface-0)",
   surface2: "var(--color-surface-2)",
   surface3: "var(--color-surface-3)",
   borderSubtle: "var(--color-border-subtle)",
@@ -182,7 +185,7 @@ type Develop = SafelightAPI["develop"];
 /** The members of SafelightAPI this fake implements, typed against the real thing. */
 type FakeMembers = Pick<
   SafelightAPI,
-  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet" | "registerSettings" | "settings" | "i18n"
+  "version" | "extensionId" | "react" | "registerPanel" | "registerProcessingStage" | "registerStylesheet" | "registerSlot" | "registerSettings" | "settings" | "i18n"
 > & {
   components: Pick<SafelightAPI["components"], "Panel" | "Slider" | "MaskScope" | "ContextMenu" | "PickerIcon" | "PanelSwitchButton" | "PanelSwitchBody">;
   stores: { useDevelopStore: AppStore<FakeDevelopState> };
@@ -228,6 +231,7 @@ export interface Rig {
   panels: PanelContribution[];
   stages: ProcessingStageContribution[];
   stylesheets: StylesheetContribution[];
+  slots: SlotContribution[];
   settingsSections: SettingsContribution[];
   /** A setting changes, as Preferences would change it. */
   setSetting(key: string, value: unknown): void;
@@ -424,6 +428,7 @@ export function fakeApi({
   const panels: PanelContribution[] = [];
   const stages: ProcessingStageContribution[] = [];
   const stylesheets: StylesheetContribution[] = [];
+  const slots: SlotContribution[] = [];
   const settingsSections: SettingsContribution[] = [];
   const settingValues = new Map<string, unknown>();
   const settingListeners = new Set<(key: string, value: unknown) => void>();
@@ -696,6 +701,7 @@ export function fakeApi({
     registerPanel: (c) => void panels.push(c),
     registerProcessingStage: (c) => void stages.push(c),
     registerStylesheet: (c) => void stylesheets.push(c),
+    registerSlot: (c) => void slots.push(c),
     registerSettings: (c) => void settingsSections.push(c),
     settings: {
       get: <T,>(key: string, fallback: T) => (settingValues.has(key) ? (settingValues.get(key) as T) : fallback),
@@ -869,6 +875,7 @@ export function fakeApi({
     panels,
     stages,
     stylesheets,
+    slots,
     settingsSections,
     setSetting,
     coverage,

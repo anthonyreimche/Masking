@@ -25,9 +25,32 @@ export function coverageMaskId(
   return null;
 }
 
+/** Whether outlines of its brushes show all a mask covers: it holds nothing else. */
+export const isBrushMask = (mask: Mask): boolean => mask.components.every((c) => c.kind === "brush");
+
+export interface OutlinedBrush {
+  id: string;
+  dabs: readonly BrushDab[];
+  selected: boolean;
+}
+
+/** The brushes to outline when brush masks show as outlines: those of the
+ *  brush mask the panel points at, hovered before selected, on either tab. A
+ *  stale id falls through as in coverageMaskId. */
+export function outlinedBrushes(
+  masks: readonly Mask[],
+  t: Pick<MaskTool, "hoveredMaskId" | "selectedMaskId" | "selectedComponentId">,
+): OutlinedBrush[] {
+  const mask = masks.find((m) => m.id === t.hoveredMaskId) ?? masks.find((m) => m.id === t.selectedMaskId);
+  if (!mask || !isBrushMask(mask)) return [];
+  return mask.components.flatMap((c) =>
+    c.brush ? [{ id: c.id, dabs: c.brush.dabs, selected: mask.id === t.selectedMaskId && c.id === t.selectedComponentId }] : [],
+  );
+}
+
 /** The brush the held mask brush is painting, whose dabs the canvas tints as
  *  they land (api.develop.BrushMaskTint) rather than waiting for the photo to
- *  be drawn again, on either tab; null when there is none, or its dabs alone
+ *  be drawn again; null when there is none, or its dabs alone
  *  wouldn't show the mask (it takes away from it, or either is inverted), so
  *  core's tint shows it. Core's tint of the mask is left off meanwhile
  *  (coverageMaskId's `liveMaskId`), or the two would add up. */

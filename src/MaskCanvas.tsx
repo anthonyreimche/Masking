@@ -30,11 +30,12 @@ import {
   removeComponent,
   setMaskTool,
   updateComponent,
+  useBrushMaskLook,
   useExtensionKinds,
   useMaskTool,
   type MaskTool,
 } from "./state";
-import { liveBrush } from "./viz";
+import { isBrushMask, liveBrush } from "./viz";
 import { EdgeStroke, dropEdgeFrame, edgeFrame } from "./edge";
 
 type Rect = OverlayRect;
@@ -170,6 +171,8 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   const [hovered, setHovered] = React.useState<HandleId | null>(null);
   const [hoveredPoint, setHoveredPoint] = React.useState<number | null>(null);
   const dragRef = React.useRef<DragState | null>(null);
+  const [painting, setPainting] = React.useState(false);
+  const look = useBrushMaskLook();
   // Last brush point, kept across strokes for Shift+click straight lines.
   const lastBrushPt = React.useRef<{ x: number; y: number } | null>(null);
   const photoId = useDevelopStore((s) => s.photoId);
@@ -429,6 +432,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
       }
       lastBrushPt.current = down;
       dragRef.current = drag;
+      setPainting(true);
       return;
     }
 
@@ -601,6 +605,7 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   const onPointerUp = () => {
     const d = dragRef.current;
     dragRef.current = null;
+    setPainting(false);
     if (!d) return;
     // A bare click (no real drag) on empty canvas: drop the stray zero-size
     // component and deselect, so clicking away dismisses the mask and its
@@ -620,7 +625,10 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
   };
 
   const Outlines = memoOutlines();
-  const live = liveBrush(masks, tool);
+  // The Adjust tab keeps the photo clear of the tint but for the stroke being
+  // painted; a brush mask shown as an outline has BrushOutline follow it.
+  const outlined = look === "outline" && selectedMask !== null && isBrushMask(selectedMask);
+  const live = !outlined && (painting || tool.maskTab === "coverage") ? liveBrush(masks, tool) : null;
   const { BrushMaskTint } = api.develop;
 
   return (

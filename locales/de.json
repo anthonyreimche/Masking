@@ -69,5 +69,9 @@
   "Path": "Pfad",
   "Click the photo to place points, then the first point to close": "Klicken Sie auf das Foto, um Punkte zu setzen, dann auf den ersten Punkt, um zu schließen",
   "Drag a point to move it, Alt-click to delete it, click the outline to add one": "Ziehen Sie einen Punkt, um ihn zu verschieben, Alt-Klick löscht ihn, ein Klick auf die Kontur fügt einen hinzu",
-  "A photo holds at most {max} path points": "Ein Foto enthält höchstens {max} Pfadpunkte"
+  "A photo holds at most {max} path points": "Ein Foto enthält höchstens {max} Pfadpunkte",
+  "Show brush masks as": "Pinselmasken anzeigen als",
+  "How a brush mask's painted area shows on the photo. An outline leaves the photo's colours clear and stays while you adjust. A mask that also holds other kinds keeps the tint.": "Wie der gemalte Bereich einer Pinselmaske im Foto erscheint. Ein Umriss lässt die Farben des Fotos frei und bleibt beim Anpassen sichtbar. Eine Maske, die auch andere Arten enthält, behält die Tönung.",
+  "Red tint": "Rote Tönung",
+  "Outline": "Umriss"
 }

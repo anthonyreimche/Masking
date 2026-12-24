@@ -36,6 +36,7 @@ import {
   removeComponent,
   removeMask,
   renameMask,
+  selectMask,
   setMaskTool,
   updateComponent,
   updateExtensionValues,
@@ -417,9 +418,7 @@ export function MasksPanel() {
                     updateMask(m.id, { visible: !visible });
                     void commitEdit("Mask Visibility");
                   }}
-                  onClick={() =>
-                    setMaskTool({ selectedMaskId: m.id, selectedComponentId: m.components[0]?.id ?? null, maskTab: "coverage" })
-                  }
+                  onClick={() => selectMask(m)}
                   onMouseEnter={() => setMaskTool({ hoveredMaskId: m.id })}
                   onMouseLeave={() => setMaskTool({ hoveredMaskId: null })}
                   onRename={(name) => {

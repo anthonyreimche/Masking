@@ -7,15 +7,27 @@
 // declares the masks. It was core's built-in `core.masks` until Safelight
 // 3.2.0 and keeps that panel id, so saved layouts keep it where it was.
 
+import { BRUSH_OUTLINE_SLOT, BrushOutline } from "./BrushOutline";
 import { dropEdgeFrame } from "./edge";
 import { MASK_CLAIM, MASK_TOOL } from "./MaskCanvas";
 import { MasksPanel } from "./MasksPanel";
 import { api, initRuntime } from "./rt";
 import type { SafelightAPI } from "./safelight";
-import { type MaskTool, holdsCanvas, maskTool, resetMaskTool, setHoldsCanvas, setMaskTool, subscribeMaskTool } from "./state";
+import {
+  type MaskTool,
+  brushMaskLook,
+  holdsCanvas,
+  maskTool,
+  onBrushMaskLook,
+  registerPreferences,
+  resetMaskTool,
+  setHoldsCanvas,
+  setMaskTool,
+  subscribeMaskTool,
+} from "./state";
 import { type Line, masksStage } from "./stages";
 import { masksCss } from "./styles";
-import { coverageMaskId, liveBrush } from "./viz";
+import { coverageMaskId, isBrushMask, liveBrush } from "./viz";
 
 export const PANEL_ID = "core.masks";
 export const STYLESHEET_ID = "safelight.masks.styles";
@@ -32,8 +44,10 @@ const onlyHoverChanged = (was: MaskTool, now: MaskTool): boolean =>
 export function activate(host: SafelightAPI): void {
   initRuntime(host);
   resetMaskTool();
+  registerPreferences();
   host.registerStylesheet({ id: STYLESHEET_ID, css: masksCss(host.ui.tokens) });
   host.registerProcessingStage(masksStage(LINE));
+  host.registerSlot({ id: BRUSH_OUTLINE_SLOT, slot: "develop-canvas-overlay", component: BrushOutline });
   host.registerPanel({
     id: PANEL_ID,
     title: "Masking",
@@ -66,13 +80,16 @@ export function activate(host: SafelightAPI): void {
   };
   // Core tints the coverage of the mask the panel points at: hovered in the
   // list, or selected while its editor is on Coverage, bar one the canvas
-  // tints itself while its brush paints it.
+  // tints itself while its brush paints it, and a brush mask that shows as an
+  // outline.
   let shown: string | null = null;
   const followCoverage = () => {
     const t = maskTool();
     const { masks } = develop.getState().params;
     const live = liveBrush(masks, t)?.maskId ?? null;
-    const id = coverageMaskId(masks, t.hoveredMaskId, t.selectedMaskId, t.maskTab, live);
+    const pointed = coverageMaskId(masks, t.hoveredMaskId, t.selectedMaskId, t.maskTab, live);
+    const outlined = brushMaskLook() === "outline" && masks.some((m) => m.id === pointed && isBrushMask(m));
+    const id = outlined ? null : pointed;
     if (id === shown) return;
     shown = id;
     host.develop.showMaskCoverage(id);
@@ -81,6 +98,7 @@ export function activate(host: SafelightAPI): void {
     subscribeMaskTool(followTool),
     subscribeMaskTool(followCoverage),
     develop.subscribe(followCoverage),
+    onBrushMaskLook(followCoverage),
     // Another photo: its masks aren't the ones selected, and the tool is left.
     develop.subscribe((s, prev) => {
       if (s.photoId === prev.photoId) return;

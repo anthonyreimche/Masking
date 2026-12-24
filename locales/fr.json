@@ -69,5 +69,9 @@
   "Path": "Tracé",
   "Click the photo to place points, then the first point to close": "Cliquez sur la photo pour placer des points, puis sur le premier pour fermer",
   "Drag a point to move it, Alt-click to delete it, click the outline to add one": "Faites glisser un point pour le déplacer, Alt-clic pour le supprimer, cliquez sur le contour pour en ajouter un",
-  "A photo holds at most {max} path points": "Une photo contient au plus {max} points de tracé"
+  "A photo holds at most {max} path points": "Une photo contient au plus {max} points de tracé",
+  "Show brush masks as": "Afficher les masques au pinceau en",
+  "How a brush mask's painted area shows on the photo. An outline leaves the photo's colours clear and stays while you adjust. A mask that also holds other kinds keeps the tint.": "Comment la zone peinte d'un masque au pinceau apparaît sur la photo. Un contour laisse voir les couleurs de la photo et reste pendant les réglages. Un masque qui contient aussi d'autres types garde la teinte.",
+  "Red tint": "Teinte rouge",
+  "Outline": "Contour"
 }

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Mask, MaskComponent } from "../src/safelight";
 import { defaultMaskAdjustments } from "../src/masks";
-import { coverageMaskId, liveBrush } from "../src/viz";
+import { coverageMaskId, liveBrush, outlinedBrushes } from "../src/viz";
 
 const masks = [{ id: "a" }, { id: "b" }];
 
@@ -65,5 +65,37 @@ describe("liveBrush", () => {
     expect(liveBrush([maskOf(brush({ mode: "subtract" }))], painting)).toBeNull();
     expect(liveBrush([maskOf(brush({ invert: true }))], painting)).toBeNull();
     expect(liveBrush([maskOf(brush(), true)], painting)).toBeNull();
+  });
+});
+
+describe("outlinedBrushes", () => {
+  const dabs = [{ x: 0.3, y: 0.5, radius: 0.04, erase: false, feather: 0.3 }];
+  const brush = (id: string, over: Partial<MaskComponent> = {}): MaskComponent => ({
+    id, kind: "brush", mode: "add", invert: false, brush: { dabs, feather: 0.3 }, ...over,
+  });
+  const maskOf = (id: string, components: MaskComponent[]): Mask => ({
+    id, name: id, visible: true, invert: false, opacity: 100, adj: defaultMaskAdjustments(), panels: [], components,
+  });
+  const none = { hoveredMaskId: null, selectedMaskId: null, selectedComponentId: null };
+
+  it("is every brush of the selected mask, the selected one marked", () => {
+    const all = [maskOf("a", [brush("c1"), brush("c2", { mode: "subtract" })]), maskOf("b", [brush("c3")])];
+    expect(outlinedBrushes(all, { ...none, selectedMaskId: "a", selectedComponentId: "c2" })).toEqual([
+      { id: "c1", dabs, selected: false },
+      { id: "c2", dabs, selected: true },
+    ]);
+  });
+
+  it("is the hovered mask's before the selected one's, and falls through a stale hover", () => {
+    const all = [maskOf("a", [brush("c1")]), maskOf("b", [brush("c2")])];
+    const ids = (hoveredMaskId: string) => outlinedBrushes(all, { ...none, hoveredMaskId, selectedMaskId: "a" }).map((b) => b.id);
+    expect(ids("b")).toEqual(["c2"]);
+    expect(ids("gone")).toEqual(["c1"]);
+  });
+
+  it("is none with no mask pointed at, or one that holds another kind, whose coverage its brushes don't show", () => {
+    const radial: MaskComponent = { id: "r", kind: "radial", mode: "add", invert: false, radial: { cx: 0.5, cy: 0.5, rx: 0.1, ry: 0.1, feather: 0.5, angle: 0 } };
+    expect(outlinedBrushes([maskOf("a", [brush("c1")])], none)).toEqual([]);
+    expect(outlinedBrushes([maskOf("a", [brush("c1"), radial])], { ...none, selectedMaskId: "a" })).toEqual([]);
   });
 });

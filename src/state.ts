@@ -128,6 +128,42 @@ export const useMaskTool = (): MaskTool => React.useSyncExternalStore(subscribeM
 export const leaveMaskTool = () =>
   setMaskTool({ activeTool: "none", selectedMaskId: null, selectedComponentId: null, hoveredMaskId: null });
 
+/** How a mask made of brushes shows what it covers: core's red tint, or an
+ *  outline. A setting of this extension's, under Preferences ▸ Extensions. */
+export type BrushMaskLook = "tint" | "outline";
+
+export const BRUSH_MASK_LOOK = "brushMaskLook";
+
+export function registerPreferences(): void {
+  api.registerSettings({
+    title: "Masking",
+    fields: [
+      {
+        key: BRUSH_MASK_LOOK,
+        label: "Show brush masks as",
+        hint: "How a brush mask's painted area shows on the photo. An outline leaves the photo's colours clear and stays while you adjust. A mask that also holds other kinds keeps the tint.",
+        type: "select",
+        default: "tint",
+        options: [
+          { value: "tint", label: "Red tint" },
+          { value: "outline", label: "Outline" },
+        ],
+      },
+    ],
+  });
+}
+
+export const brushMaskLook = (): BrushMaskLook => (api.settings.get<unknown>(BRUSH_MASK_LOOK, "tint") === "outline" ? "outline" : "tint");
+
+/** Calls `listener` when the look changes in Preferences. */
+export const onBrushMaskLook = (listener: () => void): (() => void) =>
+  api.settings.onChange((key) => {
+    if (key === BRUSH_MASK_LOOK) listener();
+  });
+
+/** React hook: the look, following a change in Preferences. */
+export const useBrushMaskLook = (): BrushMaskLook => React.useSyncExternalStore(onBrushMaskLook, brushMaskLook);
+
 let idSeq = 0;
 export const genId = (p: string) => `${p}-${Date.now().toString(36)}-${idSeq++}`;
 
@@ -150,6 +186,20 @@ export function addMask(mask: Mask): void {
     selectedMaskId: mask.id,
     selectedComponentId: mask.components[mask.components.length - 1]?.id ?? null,
     maskTab: "coverage",
+  });
+}
+
+/** Select `mask` and its first component from the list, opening it on Coverage.
+ *  An armed brush is put down unless the mask is the one it paints, so a
+ *  stroke never lands in a mask only picked to look at or adjust; a click on
+ *  the component takes it up again. */
+export function selectMask(mask: Mask): void {
+  const putDown = tool.activeTool === "mask" && tool.maskToolType === "brush" && mask.id !== tool.selectedMaskId;
+  setMaskTool({
+    selectedMaskId: mask.id,
+    selectedComponentId: mask.components[0]?.id ?? null,
+    maskTab: "coverage",
+    ...(putDown ? { activeTool: "none" } : {}),
   });
 }
 

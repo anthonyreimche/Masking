@@ -69,5 +69,9 @@
   "Path": "路徑",
   "Click the photo to place points, then the first point to close": "按一下相片以放置點，再按一下第一個點以閉合",
   "Drag a point to move it, Alt-click to delete it, click the outline to add one": "拖曳點以移動，按住 Alt 按一下以刪除，按一下輪廓以新增一個點",
-  "A photo holds at most {max} path points": "一張相片最多包含 {max} 個路徑點"
+  "A photo holds at most {max} path points": "一張相片最多包含 {max} 個路徑點",
+  "Show brush masks as": "筆刷遮色片顯示為",
+  "How a brush mask's painted area shows on the photo. An outline leaves the photo's colours clear and stays while you adjust. A mask that also holds other kinds keeps the tint.": "筆刷遮色片的繪製區域在相片上的顯示方式。輪廓不會遮擋相片的顏色，並在調整時保持顯示。還包含其他類型的遮色片仍使用著色。",
+  "Red tint": "紅色著色",
+  "Outline": "輪廓"
 }
