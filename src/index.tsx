@@ -35,6 +35,11 @@ export const STYLESHEET_ID = "safelight.masks.styles";
 /** The release line: this release's major version (vite.config.ts). */
 export const LINE = __SAFELIGHT_LINE__ as Line;
 
+/** Whether brushes can be read past the photo's edge (masksStage), from
+ *  Safelight 3.4.0. Nothing names a shader's functions, so this looks for a
+ *  call that came with it. */
+const readsPastEdge = (host: SafelightAPI): boolean => "registerLibraryGrouping" in host;
+
 let stop: (() => void)[] = [];
 
 const onlyHoverChanged = (was: MaskTool, now: MaskTool): boolean =>
@@ -46,7 +51,7 @@ export function activate(host: SafelightAPI): void {
   resetMaskTool();
   registerPreferences();
   host.registerStylesheet({ id: STYLESHEET_ID, css: masksCss(host.ui.tokens) });
-  host.registerProcessingStage(masksStage(LINE));
+  host.registerProcessingStage(masksStage(LINE, readsPastEdge(host)));
   host.registerSlot({ id: BRUSH_OUTLINE_SLOT, slot: "develop-canvas-overlay", component: BrushOutline });
   host.registerPanel({
     id: PANEL_ID,

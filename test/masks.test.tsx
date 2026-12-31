@@ -96,6 +96,13 @@ describe("activate", () => {
     expect(stageText(rig.stages[0])).toBe(stageText(masksStage(LINE)));
   });
 
+  it("registers the stage that reads past the photo's edge on a Safelight that has what it names", () => {
+    deactivate();
+    rig = fakeApi();
+    activate(Object.assign(rig.api, { registerLibraryGrouping: () => {} }));
+    expect(stageText(rig.stages[0])).toBe(stageText(masksStage(LINE, true)));
+  });
+
   it("removes every mask as one step on reset, dropping the selection", () => {
     setParams({ masks: [mask()] });
     setMaskTool({ selectedMaskId: "m1", selectedComponentId: "c1" });

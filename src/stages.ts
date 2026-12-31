@@ -89,18 +89,19 @@ float compCoverage(int i, vec2 uv, vec3 px, float pxL) {
 /** Line 3: an extension's component reads its channel of the raster core
  *  packs (uMaskRasters), its inversion already in it. Until a raster is held
  *  the sampler has core's 1×1 stand-in, whose opaque alpha would cover the
- *  photo, so it reads nothing. */
-const RASTER_BRANCH = ` else if (type == 5) {
+ *  photo, so it reads nothing. The raster covers the photo alone, by what it
+ *  shows, so `pastEdge` reads it where a copy past the edge came from. */
+const rasterBranch = (pastEdge: boolean): string => ` else if (type == 5) {
     int ch = uCompBrushCh[i];
-    vec4 r = textureLod(uMaskRasters, uv, 0.0);
+    vec4 r = textureLod(uMaskRasters, ${pastEdge ? "uv - slPlaceShift" : "uv"}, 0.0);
     m = ch < 0 || textureSize(uMaskRasters, 0).x < 2 ? 0.0 : (ch == 0 ? r.r : (ch == 1 ? r.g : (ch == 2 ? r.b : r.a)));
   }`;
 
-const MASK_HELPERS_BRUSH = ` else {
+const brushBranch = (pastEdge: boolean): string => ` else {
     // Brush: prebaked coverage from the atlas channel. ch < 0 marks a brush with
     // no atlas slot (beyond the 4 the RGBA atlas holds) — it contributes nothing
     // rather than borrowing channel 0's coverage.
-    vec4 cov = texture(uMaskTex, uv);
+    vec4 cov = ${pastEdge ? "slBrushCoverage(uv)" : "texture(uMaskTex, uv)"};
     int ch = uCompBrushCh[i];
     m = ch < 0 ? 0.0 : (ch == 0 ? cov.r : (ch == 1 ? cov.g : (ch == 2 ? cov.b : cov.a)));
   }
@@ -141,10 +142,10 @@ const PATH_BRANCH = ` else if (type == 6) {
     m = count < 3 ? 0.0 : 1.0 - smoothstep(-reach, reach, inside ? -dist : dist);
   }`;
 
-const maskHelpers = (line: Line): string =>
+const maskHelpers = (line: Line, pastEdge: boolean): string =>
   line >= 3
-    ? PATH_POINT + MASK_HELPERS_BEFORE_BRUSH + RASTER_BRANCH + PATH_BRANCH + MASK_HELPERS_BRUSH
-    : MASK_HELPERS_BEFORE_BRUSH + MASK_HELPERS_BRUSH;
+    ? PATH_POINT + MASK_HELPERS_BEFORE_BRUSH + rasterBranch(pastEdge) + PATH_BRANCH + brushBranch(pastEdge)
+    : MASK_HELPERS_BEFORE_BRUSH + brushBranch(pastEdge);
 
 /** The most extension components the raster holds, one channel each. */
 const MAX_RASTER_CHANNELS = 4;
@@ -230,14 +231,17 @@ function extensionShape(line: Line, channel: number | undefined): { type: number
 
 let maskCurveVersion = 0;
 
-/** The stage of release line `line`. */
-export const masksStage = (line: Line): ProcessingStageContribution => ({
+/** The stage of release line `line`. `pastEdge`: whether Safelight keeps the
+ *  brushes past the photo's edge, for a frame filled there, and tells a stage
+ *  where a copy came from (slBrushCoverage and slPlaceShift, 3.4.0). A stage
+ *  naming them doesn't build on one that doesn't. */
+export const masksStage = (line: Line, pastEdge = false): ProcessingStageContribution => ({
   id: STAGE_ID,
   name: "Masking",
   phase: "scene-linear",
   anchor: "masks",
   glsl: "",
-  helpers: maskHelpers(line),
+  helpers: maskHelpers(line, pastEdge),
   uniforms: [
     { key: "uMaskCount", glslType: "int", default: 0 },
     ints("uMaskInvert", "MAX_MASKS", MAX_MASKS),

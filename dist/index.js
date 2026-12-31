@@ -2034,7 +2034,21 @@ function Pt(e) {
 }
 //#endregion
 //#region src/stages.ts
-var Ft = "safelight.masks.coverage", It = "// Coverage of one component (0..1), before add/subtract combine. px is the\n// current pixel's working (scene-linear) colour and pxL its luma — used by the\n// parametric range masks (luminance / colour).\nfloat compCoverage(int i, vec2 uv, vec3 px, float pxL) {\n  int type = uCompType[i];\n  vec4 gA = uCompGeoA[i];\n  vec4 gB = uCompGeoB[i];\n  float m = 0.0;\n  if (type == 0) {\n    // Linear gradient: ramp 0->1 projected onto the drag direction.\n    vec2 p0 = gA.xy;\n    vec2 p1 = gA.zw;\n    vec2 dir = p1 - p0;\n    float len2 = max(dot(dir, dir), 1e-6);\n    m = clamp(dot(uv - p0, dir) / len2, 0.0, 1.0);\n  } else if (type == 1) {\n    // Radial: 1 inside, feathered to 0 at the edge, in screen-proportional space.\n    vec2 ctr = gA.xy;\n    vec2 rad = max(gA.zw, vec2(1e-4));\n    float feather = gB.x;\n    float ang = gB.y;\n    vec2 q = vec2((uv.x - ctr.x) * uImageAspect, uv.y - ctr.y);\n    float ca = cos(ang);\n    float sa = sin(ang);\n    vec2 qr = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);\n    vec2 radS = vec2(rad.x * uImageAspect, rad.y);\n    float d = length(qr / radS);\n    m = 1.0 - smoothstep(1.0 - feather, 1.0, d);\n  } else if (type == 3) {\n    // Luminance range: 1 inside [lo,hi], soft ramps of width loF/hiF at the ends.\n    float lo = gA.x;\n    float hi = gA.y;\n    float loF = max(gA.z, 1e-4);\n    float hiF = max(gA.w, 1e-4);\n    float lower = smoothstep(lo - loF, lo, pxL);\n    float upper = 1.0 - smoothstep(hi, hi + hiF, pxL);\n    m = lower * upper;\n  } else if (type == 4) {\n    // Colour range: closeness to a target colour, measured in hue + chroma.\n    vec3 tgt = gA.xyz;\n    float hueRange = max(gA.w, 1e-3);\n    float satRange = max(gB.x, 1e-3);\n    float smth = gB.y;\n    // Compare in a tone-normalized chroma space so exposure differences along\n    // the same hue don't break the match. Direction of the colour vector ~ hue,\n    // its length relative to luma ~ saturation.\n    float tL = max(luma(tgt), 1e-4);\n    vec3 pd = px - vec3(pxL);\n    vec3 td = tgt - vec3(tL);\n    float pLen = length(pd);\n    float tLen = length(td);\n    float hueDist = 1.0 - (dot(pd, td) / max(pLen * tLen, 1e-4)); // 0 = same hue\n    float satDist = abs(pLen / max(pxL, 1e-3) - tLen / tL);       // chroma mismatch\n    float hueM = 1.0 - smoothstep(hueRange, hueRange + smth + 1e-3, hueDist);\n    float satM = 1.0 - smoothstep(satRange, satRange + smth + 1e-3, satDist);\n    // Near-neutral target/pixel have no meaningful hue — fall back to chroma only.\n    float chromaW = smoothstep(0.01, 0.05, tLen);\n    m = mix(satM, hueM * satM, chromaW);\n  }", Lt = " else if (type == 5) {\n    int ch = uCompBrushCh[i];\n    vec4 r = textureLod(uMaskRasters, uv, 0.0);\n    m = ch < 0 || textureSize(uMaskRasters, 0).x < 2 ? 0.0 : (ch == 0 ? r.r : (ch == 1 ? r.g : (ch == 2 ? r.b : r.a)));\n  }", Rt = " else {\n    // Brush: prebaked coverage from the atlas channel. ch < 0 marks a brush with\n    // no atlas slot (beyond the 4 the RGBA atlas holds) — it contributes nothing\n    // rather than borrowing channel 0's coverage.\n    vec4 cov = texture(uMaskTex, uv);\n    int ch = uCompBrushCh[i];\n    m = ch < 0 ? 0.0 : (ch == 0 ? cov.r : (ch == 1 ? cov.g : (ch == 2 ? cov.b : cov.a)));\n  }\n  if (uCompInvert[i] == 1) m = 1.0 - m;\n  return clamp(m, 0.0, 1.0);\n}", zt = "vec2 pathPoint(int j) {\n  vec4 pair = uPathPts[j / 2];\n  return j % 2 == 0 ? pair.xy : pair.zw;\n}\n\n", Bt = " else if (type == 6) {\n    int first = int(gA.x + 0.5);\n    int count = int(gA.y + 0.5);\n    vec2 aspect = vec2(uImageAspect, 1.0);\n    vec2 q = uv * aspect;\n    float dist = 1e6;\n    bool inside = false;\n    vec2 prev = pathPoint(first + count - 1) * aspect;\n    for (int k = 0; k < count; k++) {\n      vec2 cur = pathPoint(first + k) * aspect;\n      vec2 edge = cur - prev;\n      vec2 off = q - prev;\n      dist = min(dist, length(off - edge * clamp(dot(off, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0)));\n      if ((cur.y > q.y) != (prev.y > q.y) && q.x < prev.x + off.y * edge.x / edge.y) inside = !inside;\n      prev = cur;\n    }\n    float reach = max(gB.x, 1e-4);\n    m = count < 3 ? 0.0 : 1.0 - smoothstep(-reach, reach, inside ? -dist : dist);\n  }", Vt = (e) => e >= 3 ? zt + It + Lt + Bt + Rt : It + Rt, Ht = 4;
+var Ft = "safelight.masks.coverage", It = "// Coverage of one component (0..1), before add/subtract combine. px is the\n// current pixel's working (scene-linear) colour and pxL its luma — used by the\n// parametric range masks (luminance / colour).\nfloat compCoverage(int i, vec2 uv, vec3 px, float pxL) {\n  int type = uCompType[i];\n  vec4 gA = uCompGeoA[i];\n  vec4 gB = uCompGeoB[i];\n  float m = 0.0;\n  if (type == 0) {\n    // Linear gradient: ramp 0->1 projected onto the drag direction.\n    vec2 p0 = gA.xy;\n    vec2 p1 = gA.zw;\n    vec2 dir = p1 - p0;\n    float len2 = max(dot(dir, dir), 1e-6);\n    m = clamp(dot(uv - p0, dir) / len2, 0.0, 1.0);\n  } else if (type == 1) {\n    // Radial: 1 inside, feathered to 0 at the edge, in screen-proportional space.\n    vec2 ctr = gA.xy;\n    vec2 rad = max(gA.zw, vec2(1e-4));\n    float feather = gB.x;\n    float ang = gB.y;\n    vec2 q = vec2((uv.x - ctr.x) * uImageAspect, uv.y - ctr.y);\n    float ca = cos(ang);\n    float sa = sin(ang);\n    vec2 qr = vec2(ca * q.x + sa * q.y, -sa * q.x + ca * q.y);\n    vec2 radS = vec2(rad.x * uImageAspect, rad.y);\n    float d = length(qr / radS);\n    m = 1.0 - smoothstep(1.0 - feather, 1.0, d);\n  } else if (type == 3) {\n    // Luminance range: 1 inside [lo,hi], soft ramps of width loF/hiF at the ends.\n    float lo = gA.x;\n    float hi = gA.y;\n    float loF = max(gA.z, 1e-4);\n    float hiF = max(gA.w, 1e-4);\n    float lower = smoothstep(lo - loF, lo, pxL);\n    float upper = 1.0 - smoothstep(hi, hi + hiF, pxL);\n    m = lower * upper;\n  } else if (type == 4) {\n    // Colour range: closeness to a target colour, measured in hue + chroma.\n    vec3 tgt = gA.xyz;\n    float hueRange = max(gA.w, 1e-3);\n    float satRange = max(gB.x, 1e-3);\n    float smth = gB.y;\n    // Compare in a tone-normalized chroma space so exposure differences along\n    // the same hue don't break the match. Direction of the colour vector ~ hue,\n    // its length relative to luma ~ saturation.\n    float tL = max(luma(tgt), 1e-4);\n    vec3 pd = px - vec3(pxL);\n    vec3 td = tgt - vec3(tL);\n    float pLen = length(pd);\n    float tLen = length(td);\n    float hueDist = 1.0 - (dot(pd, td) / max(pLen * tLen, 1e-4)); // 0 = same hue\n    float satDist = abs(pLen / max(pxL, 1e-3) - tLen / tL);       // chroma mismatch\n    float hueM = 1.0 - smoothstep(hueRange, hueRange + smth + 1e-3, hueDist);\n    float satM = 1.0 - smoothstep(satRange, satRange + smth + 1e-3, satDist);\n    // Near-neutral target/pixel have no meaningful hue — fall back to chroma only.\n    float chromaW = smoothstep(0.01, 0.05, tLen);\n    m = mix(satM, hueM * satM, chromaW);\n  }", Lt = (e) => ` else if (type == 5) {
+    int ch = uCompBrushCh[i];
+    vec4 r = textureLod(uMaskRasters, ${e ? "uv - slPlaceShift" : "uv"}, 0.0);
+    m = ch < 0 || textureSize(uMaskRasters, 0).x < 2 ? 0.0 : (ch == 0 ? r.r : (ch == 1 ? r.g : (ch == 2 ? r.b : r.a)));
+  }`, Rt = (e) => ` else {
+    // Brush: prebaked coverage from the atlas channel. ch < 0 marks a brush with
+    // no atlas slot (beyond the 4 the RGBA atlas holds) — it contributes nothing
+    // rather than borrowing channel 0's coverage.
+    vec4 cov = ${e ? "slBrushCoverage(uv)" : "texture(uMaskTex, uv)"};
+    int ch = uCompBrushCh[i];
+    m = ch < 0 ? 0.0 : (ch == 0 ? cov.r : (ch == 1 ? cov.g : (ch == 2 ? cov.b : cov.a)));
+  }
+  if (uCompInvert[i] == 1) m = 1.0 - m;
+  return clamp(m, 0.0, 1.0);
+}`, zt = "vec2 pathPoint(int j) {\n  vec4 pair = uPathPts[j / 2];\n  return j % 2 == 0 ? pair.xy : pair.zw;\n}\n\n", Bt = " else if (type == 6) {\n    int first = int(gA.x + 0.5);\n    int count = int(gA.y + 0.5);\n    vec2 aspect = vec2(uImageAspect, 1.0);\n    vec2 q = uv * aspect;\n    float dist = 1e6;\n    bool inside = false;\n    vec2 prev = pathPoint(first + count - 1) * aspect;\n    for (int k = 0; k < count; k++) {\n      vec2 cur = pathPoint(first + k) * aspect;\n      vec2 edge = cur - prev;\n      vec2 off = q - prev;\n      dist = min(dist, length(off - edge * clamp(dot(off, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0)));\n      if ((cur.y > q.y) != (prev.y > q.y) && q.x < prev.x + off.y * edge.x / edge.y) inside = !inside;\n      prev = cur;\n    }\n    float reach = max(gB.x, 1e-4);\n    m = count < 3 ? 0.0 : 1.0 - smoothstep(-reach, reach, inside ? -dist : dist);\n  }", Vt = (e, t) => e >= 3 ? zt + It + Lt(t) + Bt + Rt(t) : It + Rt(t), Ht = 4;
 function Ut(e) {
 	let t = {}, n = 0;
 	for (let r of e) for (let e of r.components) e.kind === "extension" && e.extension && (t[e.id] = n < Ht ? n : -1, n++);
@@ -2161,13 +2175,13 @@ function Jt(e, t) {
 		ch: -1
 	};
 }
-var Yt = 0, Xt = (e) => ({
+var Yt = 0, Xt = (e, t = !1) => ({
 	id: Ft,
 	name: "Masking",
 	phase: "scene-linear",
 	anchor: "masks",
 	glsl: "",
-	helpers: Vt(e),
+	helpers: Vt(e, t),
 	uniforms: [
 		{
 			key: "uMaskCount",
@@ -2313,12 +2327,12 @@ var Yt = 0, Xt = (e) => ({
 			...e >= 3 ? { uPathPts: $(u.points, Wt * 4) } : {}
 		};
 	}
-}), Zt = "core.masks", Qt = "safelight.masks.styles", $t = 3, en = [], tn = (e, t) => e.hoveredMaskId !== t.hoveredMaskId && Object.keys(t).every((n) => n === "hoveredMaskId" || e[n] === t[n]);
-function nn(e) {
+}), Zt = "core.masks", Qt = "safelight.masks.styles", $t = 3, en = (e) => "registerLibraryGrouping" in e, tn = [], nn = (e, t) => e.hoveredMaskId !== t.hoveredMaskId && Object.keys(t).every((n) => n === "hoveredMaskId" || e[n] === t[n]);
+function rn(e) {
 	n(e), b(), ie(), e.registerStylesheet({
 		id: Qt,
 		css: ot(e.ui.tokens)
-	}), e.registerProcessingStage(Xt(3)), e.registerSlot({
+	}), e.registerProcessingStage(Xt(3, en(e))), e.registerSlot({
 		id: F,
 		slot: "develop-canvas-overlay",
 		component: Ce
@@ -2342,11 +2356,11 @@ function nn(e) {
 			}), e.stores.useDevelopStore.getState().resetParams(["masks"], "Reset Masking");
 		}
 	});
-	for (let e of en) e();
+	for (let e of tn) e();
 	let t = e.stores.useDevelopStore;
 	e.develop.setActionClaim(rt);
 	let r = h(), i = () => {
-		let t = h(), n = tn(r, t);
+		let t = h(), n = nn(r, t);
 		r = t;
 		let i = t.activeTool === "mask";
 		i === v() || i && n || (y(i), e.develop.setCanvasTool(i ? it : null), i && e.develop.prewarmStages?.());
@@ -2354,7 +2368,7 @@ function nn(e) {
 		let n = h(), { masks: r } = t.getState().params, i = xe(r, n)?.maskId ?? null, o = be(r, n.hoveredMaskId, n.selectedMaskId, n.maskTab, i), s = ae() === "outline" && r.some((e) => e.id === o && N(e)) ? null : o;
 		s !== a && (a = s, e.develop.showMaskCoverage(s));
 	};
-	en = [
+	tn = [
 		x(i),
 		x(o),
 		t.subscribe(o),
@@ -2370,11 +2384,11 @@ function nn(e) {
 		})
 	];
 }
-function rn() {
-	for (let e of en) e();
-	en = [], b(), Ee(), t.develop.setCanvasTool(null), t.develop.showMaskCoverage(null);
+function an() {
+	for (let e of tn) e();
+	tn = [], b(), Ee(), t.develop.setCanvasTool(null), t.develop.showMaskCoverage(null);
 }
 //#endregion
-export { $t as LINE, Zt as PANEL_ID, Qt as STYLESHEET_ID, nn as activate, rn as deactivate };
+export { $t as LINE, Zt as PANEL_ID, Qt as STYLESHEET_ID, rn as activate, an as deactivate };
 
 //# sourceMappingURL=index.js.map

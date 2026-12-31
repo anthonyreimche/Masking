@@ -96,6 +96,29 @@ describe("line 3", () => {
   });
 });
 
+// Where a stage fills the frame past the photo's edge (Safelight 3.4.0), a
+// brush lies where it was painted, and an extension's component, which reads
+// the photo, covers a copy as it covers the place copied from.
+describe("past the photo's edge", () => {
+  const plain = masksStage(3).helpers ?? "";
+  const past = masksStage(3, true).helpers ?? "";
+
+  it("reads the brushes through Safelight, and an extension's coverage where the copy came from", () => {
+    expect(past).toContain("vec4 cov = slBrushCoverage(uv);");
+    expect(past).toContain("textureLod(uMaskRasters, uv - slPlaceShift, 0.0)");
+    expect(past).not.toContain("uMaskTex");
+  });
+
+  it("changes nothing else", () => {
+    const back = past.replace("slBrushCoverage(uv)", "texture(uMaskTex, uv)").replace("uv - slPlaceShift", "uv");
+    expect(back).toBe(plain);
+  });
+
+  it("names nothing an older Safelight lacks unless asked", () => {
+    expect(plain).not.toMatch(/slBrushCoverage|slPlaceShift/);
+  });
+});
+
 describe.each([1, 2] as const)("line %i", (line) => {
   const stage = masksStage(line);
 
