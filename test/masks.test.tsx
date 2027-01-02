@@ -1115,6 +1115,25 @@ describe("the canvas tool", () => {
     expect(labels()).toEqual(["Mask"]);
   });
 
+  it("paints as the pen is pressed, laying each dab core gives it, and a Shift line at the brush's settings", () => {
+    setMaskTool({ maskToolType: "brush", brushSize: 0.04, brushFeather: 1, brushOpacity: 0.8, brushFlow: 1 });
+    draw();
+    down(300, 500, { pointerType: "pen", pressure: 0.5 });
+    move(400, 500, { pointerType: "pen", pressure: 1 });
+    up();
+    const dabs = () => masks()[0].components[0].brush!.dabs;
+    expect(dabs().map((d) => [d.x, d.radius, d.opacity])).toEqual([
+      [0.3, 0.02, 0.4],
+      [0.35, 0.03, 0.8],
+      [0.4, 0.04, 0.8],
+    ]);
+    expect(dabs().map((d) => d.strokeStart === true)).toEqual([true, false, false]);
+    down(420, 500, { pointerType: "pen", pressure: 0.1, shiftKey: true });
+    up();
+    expect(dabs().length).toBeGreaterThan(3);
+    expect(dabs().slice(3).every((d) => d.radius === 0.04 && d.opacity === 0.8)).toBe(true);
+  });
+
   it("extends the selected brush with the next stroke, erasing under Alt", () => {
     setMaskTool({ maskToolType: "brush" });
     draw();

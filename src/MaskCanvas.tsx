@@ -68,7 +68,8 @@ interface DragState {
   maskId: string;
   compId: string;
   downSrc: { x: number; y: number };
-  lastDab?: { x: number; y: number };
+  /** The last dab a brush stroke laid. */
+  lastDab?: BrushDab;
   fromCenter?: boolean;
   /** The path point a "path-point" drag moves. */
   point?: number;
@@ -151,6 +152,14 @@ function snapLinear(anchor: { x: number; y: number }, p: { x: number; y: number 
 
 /** Lays a brush dab into its stroke's component, through its stencil when the
  *  stroke is edge aware. */
+/** A dab of the brush at `p`, as the pen is pressed in `e`; without `e`, or
+ *  for a mouse, at the brush's settings. */
+function brushDab(t: MaskTool, p: { x: number; y: number }, erase: boolean, e?: ReactPointerEvent): BrushDab {
+  const set = { size: t.brushSize, opacity: t.brushOpacity, flow: t.brushFlow };
+  const { size, opacity, flow } = e ? api.develop.brush.withPressure(set, e) : set;
+  return { x: p.x, y: p.y, radius: size, erase: erase || t.brushErase, feather: t.brushFeather, opacity, flow };
+}
+
 function paintDab(drag: DragState, dab: BrushDab): void {
   if (drag.edge) drag.edge.add(dab);
   else addBrushDab(drag.maskId, drag.compId, dab);
@@ -410,25 +419,26 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
         }
         setMaskTool({ maskAddTarget: "current" });
       }
-      const dab = { radius: t.brushSize, erase: e.altKey || t.brushErase, feather: t.brushFeather, opacity: t.brushOpacity, flow: t.brushFlow };
-      const drag: DragState = { kind: "brush", maskId, compId, downSrc: down, lastDab: down };
+      // A Shift+click's press is only a tap, so its line keeps the brush's settings.
+      const from = e.shiftKey ? lastBrushPt.current : null;
+      const dab = brushDab(t, down, e.altKey, from ? undefined : e);
+      const drag: DragState = { kind: "brush", maskId, compId, downSrc: down, lastDab: dab };
       if (t.brushEdge) drag.edge = new EdgeStroke((d) => addBrushDab(maskId, compId, d), t.brushEdgeSensitivity);
       // Shift+click: straight line of dabs from the previous brush point.
-      if (e.shiftKey && lastBrushPt.current) {
-        const a = lastBrushPt.current;
-        const dist = Math.hypot((down.x - a.x) * imageAspect, down.y - a.y);
+      if (from) {
+        const dist = Math.hypot((down.x - from.x) * imageAspect, down.y - from.y);
         const steps = Math.max(1, Math.ceil(dist / (t.brushSize * 0.25)));
         for (let i = 1; i <= steps; i++) {
           const f = i / steps;
           paintDab(drag, {
-            x: a.x + (down.x - a.x) * f,
-            y: a.y + (down.y - a.y) * f,
             ...dab,
+            x: from.x + (down.x - from.x) * f,
+            y: from.y + (down.y - from.y) * f,
             strokeStart: i === 1 || undefined,
           });
         }
       } else {
-        paintDab(drag, { x: down.x, y: down.y, ...dab, strokeStart: true });
+        paintDab(drag, { ...dab, strokeStart: true });
       }
       lastBrushPt.current = down;
       dragRef.current = drag;
@@ -581,21 +591,11 @@ export function MaskCanvas({ rect: given }: { rect: Rect }) {
         break;
       }
       case "brush": {
-        const t = maskTool();
-        const last = d.lastDab ?? d.downSrc;
-        const dist = Math.hypot((cur.x - last.x) * imageAspect, cur.y - last.y);
-        if (dist >= t.brushSize * 0.25) {
-          paintDab(d, {
-            x: cur.x,
-            y: cur.y,
-            radius: t.brushSize,
-            erase: e.altKey || t.brushErase,
-            feather: t.brushFeather,
-            opacity: t.brushOpacity,
-            flow: t.brushFlow,
-          });
-          d.lastDab = cur;
-          lastBrushPt.current = cur;
+        if (!d.lastDab) break;
+        for (const dab of api.develop.brush.strokeDabs(e, d.lastDab, brushDab(maskTool(), cur, e.altKey, e), imageAspect)) {
+          paintDab(d, dab);
+          d.lastDab = dab;
+          lastBrushPt.current = dab;
         }
         break;
       }

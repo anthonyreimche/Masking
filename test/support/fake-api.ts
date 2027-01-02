@@ -147,6 +147,24 @@ const BRUSH_STEPS: Record<string, { key: keyof BrushSettings; by: number }> = {
   "brush.flowUp": { key: "flow", by: 0.1 },
 };
 
+type PointerPress = Pick<PointerEvent, "pointerType" | "pressure">;
+
+/** A stand-in for core's: a pen's pressure scales every setting the tool hands over. */
+function withPressure<S extends Partial<BrushSettings>>(settings: S, e: PointerPress): S {
+  if (e.pointerType !== "pen") return settings;
+  return Object.fromEntries(Object.entries(settings).map(([key, v]) => [key, (v as number) * e.pressure])) as S;
+}
+
+/** A stand-in for core's: a mouse's dab once it is a quarter radius away; for
+ *  a pen, one halfway and one at the end, or the end alone when it only
+ *  presses harder. */
+function strokeDabs<D extends BrushDab>(e: PointerPress, last: BrushDab, dab: D, aspect: number, spacing = 0.25): D[] {
+  const away = Math.hypot((dab.x - last.x) * aspect, dab.y - last.y) >= dab.radius * spacing;
+  if (e.pointerType !== "pen") return away ? [dab] : [];
+  const half = { ...dab, x: (last.x + dab.x) / 2, y: (last.y + dab.y) / 2, radius: (last.radius + dab.radius) / 2 };
+  return away ? [half, dab] : dab.radius > last.radius ? [dab] : [];
+}
+
 export interface BrushStepAsked {
   action: string;
   brush: Partial<BrushSettings>;
@@ -212,7 +230,7 @@ type FakeMembers = Pick<
   > &
     Partial<Pick<Develop, "useMaskComponentKinds" | "maskRasterChannels" | "prewarmStages">> & {
       useDevelopOverlay: () => FakeOverlay;
-      brush: Pick<Develop["brush"], "defaults" | "actions" | "step" | "edgeDefaults" | "edgeStencil">;
+      brush: Pick<Develop["brush"], "defaults" | "actions" | "step" | "edgeDefaults" | "edgeStencil" | "withPressure" | "strokeDabs">;
     };
   extensions?: Pick<SafelightAPI["extensions"], "useSettled">;
   accessibility: Pick<SafelightAPI["accessibility"], "useKeyboardCanvasEditing">;
@@ -783,7 +801,7 @@ export function fakeApi({
             },
           }
         : {}),
-      brush: { defaults: brushDefaults, actions: Object.keys(BRUSH_STEPS), step: stepBrush, edgeDefaults, edgeStencil },
+      brush: { defaults: brushDefaults, actions: Object.keys(BRUSH_STEPS), step: stepBrush, edgeDefaults, edgeStencil, withPressure, strokeDabs },
       captureFloatFrame,
       maskInputKey: async () => maskInputKey,
       BrushCursor,
