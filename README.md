@@ -9,7 +9,7 @@ colour range masks.
   click point by point. **Luminance Range** and
   **Colour Range** are made at once, from the photo's tones or colours.
 
-![A linear mask drawn over dark rocks brightens only them, leaving the sunrise behind as it was.](media/clip-rocks.webp)
+![A linear mask drawn over dark rocks brightens the foreground and leaves the sunrise as it was.](media/clip-rocks.webp)
 
 - Extensions can add kinds of their own, listed after these. Some, such as
   **Fuzzy Select**, take points: pick it, then click the photo to place
