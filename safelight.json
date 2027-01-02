@@ -3,6 +3,7 @@
   "name": "Masking",
   "version": "3.6.1",
   "description": "Local adjustments with brush, linear, radial, path, luminance and colour range masks.",
+  "icon": "https://cdn.jsdelivr.net/gh/anthonyreimche/Masking@main/media/icon.jpg",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-only",
