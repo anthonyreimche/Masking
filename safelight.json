@@ -1,9 +1,14 @@
 {
   "id": "safelight.masks",
   "name": "Masking",
-  "version": "3.7.0",
+  "version": "3.7.1",
   "description": "Local adjustments with brush, linear, radial, path, luminance and colour range masks.",
   "icon": "https://cdn.jsdelivr.net/gh/anthonyreimche/Masking@main/media/icon-2.jpg",
+  "screenshots": [
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/Masking@main/media/still.webp",
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/Masking@main/media/clip-rocks.webp",
+    "https://cdn.jsdelivr.net/gh/anthonyreimche/Masking@main/media/panel.webp"
+  ],
   "author": "Anthony Reimche",
   "main": "dist/index.js",
   "license": "GPL-3.0-only",

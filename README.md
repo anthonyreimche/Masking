@@ -8,6 +8,9 @@ colour range masks.
   dragging on the photo; **Brush** is painted; **Path** is an outline you
   click point by point. **Luminance Range** and
   **Colour Range** are made at once, from the photo's tones or colours.
+
+![A linear mask drawn over dark rocks brightens only them, leaving the sunrise behind as it was.](media/clip-rocks.webp)
+
 - Extensions can add kinds of their own, listed after these. Some, such as
   **Fuzzy Select**, take points: pick it, then click the photo to place
   them. Others, such as **AI Select**, need no click and are made at once,
